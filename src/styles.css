@@ -354,3 +354,6 @@ a.icon-btn { display: grid; place-items: center; }
 .foto-mini.agregar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; cursor: pointer; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .foto-mini.agregar input { display: none; }
 .lugar-mini { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-md); margin-top: 0.6rem; display: block; }
+
+/* Botón de relleno rápido para la demo */
+.relleno { min-height: 40px; font-size: 0.86rem; border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent); }

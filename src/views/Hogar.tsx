@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowLeftRight, Building2, Camera, Check, Flame, Home, Loader2, Plus, Receipt, ShoppingCart, Wifi, Zap, Droplet, AlertTriangle,
+  ArrowLeftRight, Building2, Camera, Check, Dices, Flame, Home, Loader2, Plus, Receipt, ShoppingCart, Wifi, Zap, Droplet, AlertTriangle,
 } from "lucide-react";
 import { api, pesos, type PerfilPublico } from "../api";
+import { gastoAleatorio } from "../aleatorio";
 import type { Gasto, Hogar as HogarT, Pago } from "../../server/hogar";
 import type { Factura } from "../../server/factura";
 
@@ -187,6 +188,16 @@ export default function Hogar({ id }: { id: string }) {
         <small>Energía, agua, gas, internet. La IA lo lee y lo reparte.</small>
         <input type="file" accept="image/*" capture="environment" disabled={leyendo} onChange={(e) => e.target.files?.[0] && subirFactura(e.target.files[0])} />
       </label>
+      <button
+        className="ghost relleno"
+        disabled={leyendo}
+        onClick={async () => {
+          const blob = await fetch("/demo/factura-energia-demo.jpg").then((x) => x.blob());
+          subirFactura(new File([blob], "factura-demo.jpg", { type: "image/jpeg" }));
+        }}
+      >
+        <Dices size={18} /> Usar recibo de ejemplo
+      </button>
       {error && <p className="alert">{error}</p>}
 
       {lectura && f && (
@@ -267,6 +278,9 @@ export default function Hogar({ id }: { id: string }) {
           <Plus size={15} style={{ verticalAlign: "-2px" }} /> Gasto sin recibo (mercado, aseo…)
         </summary>
         <div className="manual">
+          <button className="ghost relleno" onClick={() => setManual(gastoAleatorio())}>
+            <Dices size={18} /> Llenar con ejemplo
+          </button>
           <input placeholder="Concepto" value={manual.concepto} onChange={(e) => setManual({ ...manual, concepto: e.target.value })} />
           <input placeholder="Monto" inputMode="numeric" value={manual.monto} onChange={(e) => setManual({ ...manual, monto: e.target.value.replace(/\D/g, "") })} />
           <button disabled={!manual.concepto || !manual.monto} onClick={guardarManual}>

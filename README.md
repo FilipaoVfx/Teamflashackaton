@@ -38,7 +38,7 @@ El puntaje de compatibilidad y el cálculo del recargo son **reglas explícitas*
 
 - **Tablero en vivo** (`/`): QR, perfiles en tiempo real, parejas más compatibles y su pacto.
 - **App móvil** (`/#/perfil`): crea tu perfil, marca "Me interesa", abre el pacto y crea el hogar.
-- **Hogar** (`/#/hogar/hogar-demo`): sube `demo/factura-energia-demo.jpg` (recibo ficticio) y mira la detección del recargo.
+- **Hogar** (`/#/hogar/hogar-demo`): sube `public/demo/factura-energia-demo.jpg` (recibo ficticio) y mira la detección del recargo.
 
 Los perfiles marcados **(DEMO)** son ficticios.
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Camera, Home, Loader2, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Dices, Home, Loader2, Search, X } from "lucide-react";
 import { api, PERFIL_KEY, type PerfilPublico } from "../api";
+import { aliasAleatorio, fotosEjemplo, textoHogarPersona, textoLugar, textoRoomie } from "../aleatorio";
 
 async function reducir(file: File, max = 1400): Promise<string> {
   const img = await createImageBitmap(file);
@@ -71,13 +72,27 @@ export default function Bienvenida() {
     }
   }
 
+  async function llenar() {
+    setAlias(aliasAleatorio());
+    if (modo === "hogar") {
+      setTexto(textoHogarPersona());
+      setLugarTexto(textoLugar());
+      setFotos(await fotosEjemplo(2));
+    } else setTexto(textoRoomie());
+  }
+
   const listo = alias && texto.length >= 20 && (modo === "roomie" || lugarTexto.length >= 15 || fotos.length > 0);
 
   return (
     <div className="stack">
-      <button className="link" onClick={() => setModo(null)} style={{ alignSelf: "flex-start" }}>
-        <ArrowLeft size={16} /> Cambiar modo
-      </button>
+      <div className="row-field" style={{ margin: 0 }}>
+        <button className="link" onClick={() => setModo(null)}>
+          <ArrowLeft size={16} /> Cambiar modo
+        </button>
+        <button className="ghost relleno" onClick={llenar}>
+          <Dices size={18} /> Llenar con ejemplo
+        </button>
+      </div>
       <section className="hero" style={{ paddingTop: 0 }}>
         <span className="eyebrow">{modo === "hogar" ? "Modo Hogar" : "Modo Roomie"}</span>
         <h1>{modo === "hogar" ? "Muestra tu lugar" : "Cuéntanos cómo vives"}</h1>
