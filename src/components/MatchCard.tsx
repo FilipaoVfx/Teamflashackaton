@@ -1,7 +1,9 @@
+import { AlertTriangle, Check, Sparkles } from "lucide-react";
 import { HORARIO, ROL, pesos, type PerfilPublico } from "../api";
 
 interface Props {
   otro: PerfilPublico;
+  titulo?: string;
   total: number;
   convivencia: number;
   afinidad: number;
@@ -11,38 +13,63 @@ interface Props {
   children?: React.ReactNode;
 }
 
-export default function MatchCard({ otro, total, convivencia, afinidad, razones, alertas, coincidencias, children }: Props) {
+export const iniciales = (alias: string) =>
+  alias
+    .replace(/\(DEMO\)/, "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+
+export default function MatchCard({ otro, titulo, total, convivencia, afinidad, razones, alertas, coincidencias, children }: Props) {
+  const nombre = titulo ?? otro.alias;
   return (
-    <div className="card">
-      <div className="card-top">
-        <div>
-          <h3>{otro.alias}</h3>
-          <p className="muted small">
+    <article className="card">
+      <div className="match-top">
+        <div className="avatar sm" aria-hidden>
+          {iniciales(otro.alias)}
+        </div>
+        <div className="who">
+          <h3>{nombre}</h3>
+          <p className="muted small" style={{ margin: 0 }}>
             {ROL[otro.rol]} · {HORARIO[otro.horario]}
-            {otro.precioCuarto ? ` · cuarto ${pesos(otro.precioCuarto)}` : otro.presupuestoMax ? ` · hasta ${pesos(otro.presupuestoMax)}` : ""}
-            {otro.zona ? ` · ${otro.zona}` : ""}
+            {otro.precioCuarto ? ` · ${pesos(otro.precioCuarto)}` : otro.presupuestoMax ? ` · hasta ${pesos(otro.presupuestoMax)}` : ""}
           </p>
         </div>
-        <div className="score">
-          <b>{total}</b>
-          <span>
-            convivencia {convivencia} · afinidad {afinidad}
-          </span>
+        <div className="ring" style={{ ["--p" as string]: total }} aria-label={`Compatibilidad ${total} de 100`}>
+          <span className="num">{total}</span>
         </div>
       </div>
+
+      <div className="bars">
+        <span>Convivencia</span>
+        <div className="bar">
+          <i style={{ width: `${convivencia}%` }} />
+        </div>
+        <span className="num">{convivencia}</span>
+        <span>Afinidad</span>
+        <div className="bar">
+          <i style={{ width: `${afinidad}%`, opacity: 0.6 }} />
+        </div>
+        <span className="num">{afinidad}</span>
+      </div>
+
       <p className="resumen">{otro.resumen}</p>
       {otro.historial.pagos > 0 && (
-        <p className="historial">
-          ⭐ Historial de convivencia: {otro.historial.aTiempo} de {otro.historial.pagos} pagos a tiempo
-        </p>
+        <span className="historial">
+          <Sparkles size={14} /> {otro.historial.aTiempo} de {otro.historial.pagos} pagos a tiempo con sus roomies
+        </span>
       )}
-      <ul className="razones">
+      <ul className="facts">
         {razones.map((r) => (
-          <li key={r}>✓ {r}</li>
+          <li key={r} className="ok">
+            <Check size={16} strokeWidth={2.6} /> {r}
+          </li>
         ))}
         {alertas.map((a) => (
           <li key={a} className="warn">
-            ⚠ {a}
+            <AlertTriangle size={16} /> {a}
           </li>
         ))}
       </ul>
@@ -50,12 +77,12 @@ export default function MatchCard({ otro, total, convivencia, afinidad, razones,
         <div className="chips">
           {coincidencias.map((c) => (
             <span key={c} className="chip">
-              ♥ {c}
+              {c}
             </span>
           ))}
         </div>
       )}
       {children}
-    </div>
+    </article>
   );
 }

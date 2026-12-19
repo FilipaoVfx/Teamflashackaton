@@ -52,7 +52,6 @@ Pantalla grande ◄── GET /api/tablero (polling 3 s) ◄── matching por 
 ```
 
 - **Se reutiliza:** Express, cliente de IA con Gemini/OpenRouter/OpenAI (`server/analyze.ts` → `server/ai.ts`), QR, túnel Cloudflare, Vite + React.
-- **Se retira de main:** mapa, ShakeMap, Overture y triage de daños. Quedan preservados en la rama `reconstruye`.
 
 ### Modelo de datos (Zod)
 ```ts
@@ -86,7 +85,7 @@ Perfil {
 
 | Fase | Hora | Entregable | Criterio de "hecho" |
 |---|---|---|---|
-| **0. Preparación** | 11:35–11:50 | Rama `reconstruye` con lo anterior; `main` limpio con la infraestructura reutilizable; PLAN.md | `git push` de las dos ramas; la app arranca |
+| **0. Preparación** | 11:35–11:50 | Repo limpio con la infraestructura base; PLAN.md | `git push`; la app arranca |
 | **1. Perfil con IA** | 11:50–12:40 | `POST /api/perfiles`: texto libre → perfil validado con Zod; pantalla móvil `/#/perfil` | 3 textos distintos producen perfiles correctos |
 | **2. Matching** | 12:40–13:20 | `server/match.ts` + `GET /api/matches/:id` + pantalla "Tus compatibles" | Pruebas con 6 perfiles semilla: los filtros duros funcionan |
 | **3. Tablero en vivo** | 13:20–14:10 | Pantalla grande: QR, contador de personas, lista de mejores parejas con puntaje, explicación y alertas | Un perfil nuevo desde el celular aparece en menos de 5 s |
@@ -190,6 +189,5 @@ Ideas tomadas (solo como inspiración, **sin copiar código**, por la regla de c
 
 ## 12. Registro de decisiones
 
-- 11:30: Pivot de Reconstruye a Roomies. Motivo: la Fase 1 de inspección del sismo ya ocurrió y el reporte ciudadano de grietas no es un problema vigente. Roomies tiene un problema presente, una demo con el público como usuario y un vínculo con el sismo (Decretos 1422 y 1423).
-- El código de Reconstruye se conserva en la rama `reconstruye`.
+- 11:30: Se elige Roomies Cartago: problema presente, demo con el público como usuario y vínculo con el contexto de Cartago después del sismo (Decretos 1422 y 1423).
 - 11:55: El perfil se enriquece con una capa de afinidad (hobbies, gustos y valores) con filosofía de red social o app de citas. La convivencia pesa 75 % y la afinidad 25 %, porque los conflictos entre roomies vienen de los hábitos, no de los hobbies. Las explicaciones de compatibilidad salen de las reglas (rápidas y sin gastar IA); la IA extrae el perfil y redacta el pacto.

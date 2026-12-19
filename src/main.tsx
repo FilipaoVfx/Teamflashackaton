@@ -4,16 +4,33 @@ import "./styles.css";
 import Perfil from "./views/Perfil";
 import Tablero from "./views/Tablero";
 import Hogar from "./views/Hogar";
+import Shell from "./components/Shell";
+import { aplicarTema, temaInicial, type Tema } from "./tema";
 
 function App() {
   const [hash, setHash] = useState(location.hash);
+  const [tema, setTema] = useState<Tema>(temaInicial);
+  useEffect(() => aplicarTema(tema), [tema]);
   useEffect(() => {
     const on = () => setHash(location.hash);
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
-  if (hash.startsWith("#/hogar/")) return <Hogar id={hash.slice("#/hogar/".length)} />;
-  return hash.startsWith("#/perfil") ? <Perfil /> : <Tablero />;
+
+  const ruta = hash.split("?")[0];
+  if (ruta.startsWith("#/hogar/"))
+    return (
+      <Shell tema={tema} onTema={setTema} activo="hogar">
+        <Hogar id={ruta.slice("#/hogar/".length)} />
+      </Shell>
+    );
+  if (ruta.startsWith("#/perfil"))
+    return (
+      <Shell tema={tema} onTema={setTema} activo="roomies">
+        <Perfil />
+      </Shell>
+    );
+  return <Tablero tema={tema} onTema={setTema} />;
 }
 
 createRoot(document.getElementById("root")!).render(
