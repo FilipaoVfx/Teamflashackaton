@@ -3,6 +3,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { extraer, extraerDeImagen } from "./ai.js";
+import { DATA_DIR, UPLOADS_DIR } from "./paths.js";
 
 /** Un lugar publicado por alguien en Modo Hogar (tiene el sitio y busca con quién compartirlo). */
 export const LugarIASchema = z.object({
@@ -36,9 +37,9 @@ export async function extraerLugar(texto: string, fotoDataUrl: string | null): P
 }
 
 // ---------- Almacenamiento ----------
-const DIR = path.resolve("data");
+const DIR = DATA_DIR;
 const F = path.join(DIR, "lugares.json");
-export const UPLOADS = path.join(DIR, "uploads");
+export const UPLOADS = UPLOADS_DIR;
 
 const SEMILLA: Lugar[] = [
   {

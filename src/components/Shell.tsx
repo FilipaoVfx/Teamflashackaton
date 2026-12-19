@@ -1,4 +1,4 @@
-import { Compass, Download, Flame, Heart, Home, Moon, Sun, User } from "lucide-react";
+import { Compass, Contrast, Download, Flame, Heart, Home, User } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Tema } from "../tema";
 
@@ -55,7 +55,7 @@ export default function Shell({ tema, onTema, activo, children }: Props) {
             </button>
           )}
           <button className="icon-btn" aria-label="Cambiar tema" onClick={() => onTema(tema === "aura" ? "noche" : "aura")}>
-            {tema === "aura" ? <Moon size={18} /> : <Sun size={18} />}
+            <Contrast size={18} />
           </button>
           <a className={`icon-btn ${activo === "perfil" ? "on" : ""}`} href="#/perfil" aria-label="Mi perfil">
             <User size={18} />

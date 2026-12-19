@@ -36,7 +36,7 @@ export interface Pareja extends Omit<Match, "otro"> {
 export async function api<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json();
-  if (!r.ok) throw new Error(j.error ?? "Error");
+  if (!r.ok) throw Object.assign(new Error(j.error ?? "Error"), { status: r.status });
   return j as T;
 }
 

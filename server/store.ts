@@ -3,9 +3,10 @@ import path from "node:path";
 import type { Perfil } from "./perfil.js";
 import { SEMILLAS } from "./seed.js";
 import { reiniciarLugares } from "./lugar.js";
+import { DATA_DIR } from "./paths.js";
 
 /** Almacenamiento en JSON local: suficiente para el prototipo de la hackathon. */
-const DIR = path.resolve("data");
+const DIR = DATA_DIR;
 const F_PERFILES = path.join(DIR, "perfiles.json");
 const F_LIKES = path.join(DIR, "likes.json");
 

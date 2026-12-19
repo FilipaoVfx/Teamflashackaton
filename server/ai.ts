@@ -21,18 +21,22 @@ function provider() {
       },
       model: "openai/gpt-5.4-mini",
     };
-  return { name: "openai", opts: {}, model: "gpt-5.4-mini" };
+  return { name: "openai", opts: { apiKey: process.env.OPENAI_API_KEY || "sin-clave" }, model: "gpt-5.4-mini" };
 }
 
 const P = provider();
-const client = new OpenAI({ ...P.opts, timeout: 30_000, maxRetries: 1 });
+let cliente: OpenAI | null = null;
+/** Se crea al primer uso: sin ninguna clave el servidor arranca igual (hayIA() es false). */
+function ia() {
+  return (cliente ??= new OpenAI({ ...P.opts, timeout: 30_000, maxRetries: 1 }));
+}
 const MODEL = process.env.AI_MODEL || P.model;
 export const AI_INFO = { provider: P.name, model: MODEL };
 export const hayIA = () => Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY);
 
 /** Igual que `extraer`, pero con una imagen (data URL) como entrada. */
 export async function extraerDeImagen<T extends z.ZodType>(schema: T, nombre: string, system: string, imagenDataUrl: string, texto: string): Promise<z.infer<T>> {
-  const completion = await client.chat.completions.parse({
+  const completion = await ia().chat.completions.parse({
     model: MODEL,
     ...(MODEL.includes("gpt-5") ? { reasoning_effort: "low" as const } : {}),
     messages: [
@@ -55,7 +59,7 @@ export async function extraerDeImagen<T extends z.ZodType>(schema: T, nombre: st
 
 /** Llama al modelo y devuelve la salida validada contra el esquema Zod. */
 export async function extraer<T extends z.ZodType>(schema: T, nombre: string, system: string, user: string): Promise<z.infer<T>> {
-  const completion = await client.chat.completions.parse({
+  const completion = await ia().chat.completions.parse({
     model: MODEL,
     ...(MODEL.includes("gpt-5") ? { reasoning_effort: "low" as const } : {}),
     messages: [

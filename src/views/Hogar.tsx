@@ -32,6 +32,18 @@ interface Lectura {
 const ICONO: Record<string, typeof Zap> = { energia: Zap, agua: Droplet, gas: Flame, internet: Wifi, arriendo: Home, administracion: Building2, mercado: ShoppingCart, otro: Receipt };
 const TIPO: Record<string, string> = { energia: "Energía", agua: "Agua", gas: "Gas", internet: "Internet", arriendo: "Arriendo", administracion: "Administración", mercado: "Mercado", otro: "Gasto" };
 
+/** Vencimiento de un gasto, con el mismo criterio de fecha UTC que usa el servidor. */
+function vencimiento(fechaLimite: string | null): { texto: string; tono: "vencido" | "pronto" | "" } | null {
+  if (!fechaLimite) return null;
+  const hoy = new Date().toISOString().slice(0, 10);
+  const dias = Math.round((Date.parse(`${fechaLimite}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / 86400000);
+  if (Number.isNaN(dias)) return null;
+  if (dias < 0) return { texto: dias === -1 ? "venció ayer" : `venció hace ${-dias} días`, tono: "vencido" };
+  if (dias === 0) return { texto: "vence hoy", tono: "pronto" };
+  if (dias === 1) return { texto: "vence mañana", tono: "pronto" };
+  return { texto: `vence en ${dias} días`, tono: dias <= 3 ? "pronto" : "" };
+}
+
 async function reducir(file: File, max = 1600): Promise<string> {
   const img = await createImageBitmap(file);
   const s = Math.min(1, max / Math.max(img.width, img.height));
@@ -89,13 +101,17 @@ export default function Hogar({ id }: { id: string }) {
   async function guardarFactura() {
     if (!lectura) return;
     const f = lectura.factura;
+    // Solo se reparte un recargo que YA viene cobrado en el recibo.
+    // Si es una estimación, se muestra como proyección y no infla el gasto.
+    const rec = lectura.recargo;
+    const cobrado = rec?.yaCobrado && rec.recargo > 0 ? rec : null;
     await api(`/api/hogares/${id}/gastos`, {
       concepto: `${TIPO[f.tipo]} ${f.periodo ?? ""}`.trim(),
       categoria: f.tipo,
       monto: f.monto,
       pagadoPor,
       fechaLimite: f.fechaLimite,
-      recargo: lectura.recargo && lectura.recargo.recargo > 0 ? { monto: lectura.recargo.recargo, loAsume, excedente: lectura.recargo.excedente, pctSobrePromedio: lectura.recargo.pctSobrePromedio } : null,
+      recargo: cobrado ? { monto: cobrado.recargo, loAsume, excedente: cobrado.excedente, pctSobrePromedio: cobrado.pctSobrePromedio } : null,
     });
     setLectura(null);
     cargar();
@@ -114,7 +130,7 @@ export default function Hogar({ id }: { id: string }) {
 
   const preview = (() => {
     if (!lectura) return null;
-    const r = lectura.recargo?.recargo ?? 0;
+    const r = lectura.recargo?.yaCobrado ? lectura.recargo.recargo : 0;
     if (!r || loAsume === "todos") return lectura.partes;
     const base = lectura.factura.monto - r;
     const out: Record<string, number> = {};
@@ -228,17 +244,21 @@ export default function Hogar({ id }: { id: string }) {
                 encima del límite se cobran ×{rec.factor}: <b className="num">≈ {pesos(rec.recargo)}</b>
                 {rec.yaCobrado ? " (ya en el recibo)" : " estimado"}.
               </p>
-              <div className="row-field">
-                <span>¿Quién asume el recargo?</span>
-                <select value={loAsume} onChange={(e) => setLoAsume(e.target.value)}>
-                  <option value="todos">Todos, según el reparto</option>
-                  {h.miembros.map((m) => (
-                    <option key={m} value={m}>
-                      {nombre(m)}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {rec.yaCobrado ? (
+                <div className="row-field">
+                  <span>¿Quién asume el recargo?</span>
+                  <select value={loAsume} onChange={(e) => setLoAsume(e.target.value)}>
+                    <option value="todos">Todos, según el reparto</option>
+                    {h.miembros.map((m) => (
+                      <option key={m} value={m}>
+                        {nombre(m)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <p className="fine">Proyección: este recibo todavía no trae el recargo. No se suma al gasto; si aparece en el próximo, se repartirá según el pacto.</p>
+              )}
               <p className="fine">Si alguien del hogar está en el RUD como damnificado del sismo, el hogar podría estar exento. Verifíquenlo con la empresa de energía.</p>
             </div>
           )}
@@ -305,6 +325,15 @@ export default function Hogar({ id }: { id: string }) {
                 {g.concepto}
                 <span>
                   Pagó {nombre(g.pagadoPor)} · {g.fecha}
+                  {(() => {
+                    const v = vencimiento(g.fechaLimite);
+                    return v ? (
+                      <>
+                        {" "}
+                        · <em className={v.tono}>{v.texto}</em>
+                      </>
+                    ) : null;
+                  })()}
                   {g.recargo ? ` · recargo ${pesos(g.recargo.monto)} → ${g.recargo.loAsume === "todos" ? "todos" : nombre(g.recargo.loAsume)}` : ""}
                 </span>
               </div>

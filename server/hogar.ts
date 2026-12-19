@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { DATA_DIR } from "./paths.js";
 
 /**
  * Libro del hogar. La app NO custodia ni mueve plata: registra quién pagó qué,
@@ -40,7 +41,7 @@ export interface Pago {
   aTiempo: boolean;
 }
 
-const DIR = path.resolve("data");
+const DIR = DATA_DIR;
 const F = path.join(DIR, "hogares.json");
 interface DB {
   hogares: Hogar[];
@@ -115,10 +116,32 @@ export function agregarGasto(h: Hogar, g: Omit<Gasto, "id" | "hogarId" | "partes
   return gasto;
 }
 
+const SIN_LIMITE = "9999-12-31";
+
+/**
+ * ¿`de` tenía partes vencidas sin cubrir antes de este pago?
+ * Se toman las partes de `de` en gastos que pagó otra persona, ordenadas por
+ * fecha límite, y se aplican los pagos previos de `de` de la más vieja a la
+ * más nueva. Un pago es "a tiempo" si al hacerlo no quedaba nada vencido.
+ */
+function teniaVencidos(h: Hogar, de: string, pagosPrevios: Pago[]): boolean {
+  const cargos = db.gastos
+    .filter((g) => g.hogarId === h.id && g.pagadoPor !== de && (g.partes[de] ?? 0) > 0)
+    .sort((x, y) => (x.fechaLimite ?? SIN_LIMITE).localeCompare(y.fechaLimite ?? SIN_LIMITE) || x.fecha.localeCompare(y.fecha));
+  let cubierto = pagosPrevios.reduce((s, p) => s + p.monto, 0);
+  const hoy = HOY();
+  for (const g of cargos) {
+    const parte = g.partes[de] ?? 0;
+    const aplicado = Math.min(parte, cubierto);
+    cubierto -= aplicado;
+    if (parte - aplicado > 0 && g.fechaLimite && g.fechaLimite < hoy) return true;
+  }
+  return false;
+}
+
 export function registrarPago(h: Hogar, de: string, a: string, monto: number): Pago {
-  // A tiempo si ninguno de los gastos que debía `de` está vencido hoy.
-  const vencido = db.gastos.some((g) => g.hogarId === h.id && g.pagadoPor !== de && g.fechaLimite && g.fechaLimite < HOY());
-  const p: Pago = { id: randomUUID(), hogarId: h.id, de, a, monto, fecha: HOY(), aTiempo: !vencido };
+  const previos = db.pagos.filter((p) => p.hogarId === h.id && p.de === de);
+  const p: Pago = { id: randomUUID(), hogarId: h.id, de, a, monto, fecha: HOY(), aTiempo: !teniaVencidos(h, de, previos) };
   db.pagos.push(p);
   guardar();
   return p;

@@ -48,8 +48,19 @@ export default function Explorar() {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [filtro, setFiltro] = useState<string | null>(null);
   const [match, setMatch] = useState<FeedItem | null>(null);
+  const [error, setError] = useState("");
 
-  const cargar = () => id && api<Feed>(`/api/feed/${id}`).then(setFeed).catch(() => localStorage.removeItem(PERFIL_KEY));
+  const cargar = () => {
+    setError("");
+    return id && api<Feed>(`/api/feed/${id}`).then(setFeed).catch((error) => {
+      if (error?.status === 404) {
+        localStorage.removeItem(PERFIL_KEY);
+        location.reload();
+        return;
+      }
+      setError("No pudimos cargar los lugares. Revisa tu conexión y vuelve a intentar.");
+    });
+  };
   useEffect(() => {
     cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,6 +74,7 @@ export default function Explorar() {
   const otros = visibles.filter((i) => i.bloqueo);
 
   if (!id) return <Bienvenida />;
+  if (!feed && error) return <div className="stack"><p className="alert" role="alert">{error}</p><button onClick={cargar}>Reintentar</button></div>;
   if (!feed)
     return (
       <p className="muted" style={{ display: "flex", gap: 8 }}>
@@ -71,14 +83,18 @@ export default function Explorar() {
     );
 
   async function meInteresa(i: FeedItem) {
-    const r = await api<{ mutuo: boolean }>("/api/likes", { de: id, a: i.persona.id, valor: true });
-    if (r.mutuo) setMatch({ ...i, mutuo: true });
-    cargar();
+    try {
+      const r = await api<{ mutuo: boolean }>("/api/likes", { de: id, a: i.persona.id, valor: true });
+      if (r.mutuo) setMatch({ ...i, mutuo: true });
+      cargar();
+    } catch {
+      setError("No pudimos guardar tu interés. Revisa tu conexión y toca Me interesa de nuevo.");
+    }
   }
 
   const tarjeta = (i: FeedItem) => (
     <article key={i.persona.id} className={`post ${i.bloqueo ? "apagada" : ""}`}>
-      <Portada item={i} alto="56vh" />
+      <Portada item={i} alto="250px" />
       <Detalle item={i} perspectiva={feed.modo} />
       <div className="acciones">
         {i.mutuo ? (
@@ -100,9 +116,10 @@ export default function Explorar() {
 
   return (
     <div className="stack">
+      {error && <p className="alert" role="alert">{error}</p>}
       <section className="hero" style={{ paddingBottom: 0 }}>
-        <span className="eyebrow">{feed.modo === "roomie" ? "Modo Roomie · lugares para ti" : "Modo Hogar · roomies para tu lugar"}</span>
-        <h1>{feed.modo === "roomie" ? "Lugares que encajan contigo" : "Quién encaja en tu casa"}</h1>
+        <span className="eyebrow">{feed.modo === "roomie" ? "Modo Roomie" : "Modo Hogar"}</span>
+        <h1>{feed.modo === "roomie" ? <>Tu próximo<br /><em>hogar.</em></> : <>Con quién<br /><em>compartir.</em></>}</h1>
         <p className="small">
           {encajan.length} {encajan.length === 1 ? "encaja" : "encajan"} con tu perfil
           {otros.length ? ` · ${otros.length} más para explorar` : ""}

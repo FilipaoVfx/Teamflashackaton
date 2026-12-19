@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { FileSignature, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
 import { api, type Pareja, type PerfilPublico } from "../api";
 import MatchCard from "../components/MatchCard";
-import PactoView from "../components/PactoView";
 import type { Tema } from "../tema";
 
 const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL as string | undefined) || location.origin;
@@ -20,7 +19,6 @@ interface Tablero {
 export default function TableroView({ tema, onTema }: { tema: Tema; onTema: (t: Tema) => void }) {
   const [t, setT] = useState<Tablero | null>(null);
   const [qr, setQr] = useState("");
-  const [pacto, setPacto] = useState<{ a: string; b: string } | null>(null);
 
   useEffect(() => {
     QRCode.toDataURL(`${PUBLIC_URL}/#/perfil`, { margin: 1, width: 300, color: { dark: "#14112b", light: "#ffffff" } }).then(setQr);
@@ -42,9 +40,9 @@ export default function TableroView({ tema, onTema }: { tema: Tema; onTema: (t: 
             <span className="brand-mark">
               <Heart size={16} strokeWidth={2.6} />
             </span>
-            Roomies Cartago
+            Roomies
           </div>
-          <h1>No es encontrar roomie. Es poder convivir.</h1>
+          <h1>No es encontrar roomie. <em>Es poder convivir.</em></h1>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.8rem" }}>
           <div className="theme-switch" role="group" aria-label="Variante visual">
@@ -72,7 +70,7 @@ export default function TableroView({ tema, onTema }: { tema: Tema; onTema: (t: 
         </div>
       </header>
 
-      <main className={`tablero-body ${pacto ? "con-pacto" : ""}`}>
+      <main className="tablero-body">
         <aside className="card col-qr">
           <span className="eyebrow">Únete en 30 segundos</span>
           <div className="qr">{qr && <img src={qr} alt="QR para crear tu perfil" />}</div>
@@ -101,21 +99,10 @@ export default function TableroView({ tema, onTema }: { tema: Tema; onTema: (t: 
               razones={p.razones}
               alertas={p.alertas}
               coincidencias={p.coincidencias}
-            >
-              <div className="acciones">
-                <button onClick={() => setPacto({ a: p.a.id, b: p.b.id })}>
-                  <FileSignature size={18} /> Generar su pacto
-                </button>
-              </div>
-            </MatchCard>
+            />
           ))}
         </section>
 
-        {pacto && (
-          <section className="col-pacto">
-            <PactoView a={pacto.a} b={pacto.b} onClose={() => setPacto(null)} />
-          </section>
-        )}
       </main>
     </div>
   );

@@ -10,5 +10,5 @@ export function temaInicial(): Tema {
 export function aplicarTema(t: Tema) {
   document.documentElement.dataset.tema = t;
   localStorage.setItem(KEY, t);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "noche" ? "#09090c" : "#f5f3fb");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "noche" ? "#0c0c11" : "#101018");
 }

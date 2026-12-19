@@ -30,12 +30,13 @@ export default function Bienvenida() {
   if (!modo)
     return (
       <div className="stack">
-        <section className="hero">
-          <span className="eyebrow">Roomies · Cartago</span>
-          <h1>Encuentra con quién sí puedes convivir.</h1>
-          <p>Elige cómo empiezas. Puedes cambiarlo después.</p>
+        <section className="hero hero-inicio">
+          <span className="eyebrow">Encuentra tu lugar</span>
+          <h1>Tu próximo<br /><em>roomie.</em></h1>
+          <p>Encuentra con quién compartir casa.</p>
         </section>
-        <button className="modo-card" onClick={() => setModo("roomie")}>
+        <button className="modo-card modo-card-featured" onClick={() => setModo("roomie")}>
+          <img className="modo-photo" src="/demo-lugares/centro-sala.jpg" alt="" />
           <Search size={28} />
           <span>
             <b>Modo Roomie</b>

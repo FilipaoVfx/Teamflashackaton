@@ -16,20 +16,31 @@ export default function Match() {
   const [saliendo, setSaliendo] = useState<null | "der" | "izq">(null);
   const [match, setMatch] = useState<FeedItem | null>(null);
   const [aviso, setAviso] = useState("");
+  const [error, setError] = useState("");
   const inicio = useRef<number | null>(null);
 
-  const cargar = () =>
-    id &&
+  const cargar = () => {
+    setError("");
+    return id &&
     api<{ modo: "hogar" | "roomie"; items: FeedItem[] }>(`/api/feed/${id}`).then((f) => {
       setModo(f.modo);
       setTodos(f.items);
+    }).catch((error) => {
+      if (error?.status === 404) {
+        localStorage.removeItem(PERFIL_KEY);
+        location.reload();
+        return;
+      }
+      setError("No pudimos cargar las personas. Revisa tu conexión y vuelve a intentar.");
     });
+  };
   useEffect(() => {
     cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   if (!id) return <Bienvenida />;
+  if (!todos && error) return <div className="stack"><p className="alert" role="alert">{error}</p><button onClick={cargar}>Reintentar</button></div>;
   if (!todos)
     return (
       <p className="muted" style={{ display: "flex", gap: 8 }}>
@@ -45,7 +56,15 @@ export default function Match() {
   async function decidir(valor: boolean) {
     if (!actual || saliendo) return;
     setSaliendo(valor ? "der" : "izq");
-    const r = await api<{ mutuo: boolean }>("/api/likes", { de: id, a: actual.persona.id, valor });
+    let r: { mutuo: boolean };
+    try {
+      r = await api<{ mutuo: boolean }>("/api/likes", { de: id, a: actual.persona.id, valor });
+    } catch {
+      setSaliendo(null);
+      setDx(0);
+      setAviso("No pudimos guardar tu respuesta. Revisa tu conexión y vuelve a intentar.");
+      return;
+    }
     setTimeout(() => {
       if (valor && r.mutuo) setMatch({ ...actual, mutuo: true });
       else if (valor) setAviso("Le avisamos. Si también le interesas, será un match.");

@@ -9,13 +9,13 @@ const TIPO_LUGAR = {
   apartamento_compartido: "Apartamento compartido",
   casa_compartida: "Casa compartida",
 } as const;
-const PALETA = ["#5b3df5", "#d4ff3f", "#ff7a59", "#22c55e", "#f472b6"];
+const PALETA = ["#403b53", "#d7d0ed", "#8960ed", "#252230", "#afa0ce"];
 const limpio = (alias: string) => alias.replace(" (DEMO)", "");
 
 /** Foto de la persona si la subió; si no, un avatar ilustrado único (sin usar fotos de personas reales). */
 export function Persona({ p, size }: { p: PerfilPublico; size: number }) {
   if (p.foto) return <img className="persona-foto" src={p.foto} alt="" style={{ width: size, height: size }} />;
-  return <Avatar name={p.id + p.alias} size={size} variant="beam" colors={PALETA} square />;
+  return <Avatar name={p.id + p.alias} size={size} variant="bauhaus" colors={PALETA} square />;
 }
 
 const NIVEL = (n: number) => ["muy bajo", "bajo", "medio", "alto", "muy alto"][n - 1];

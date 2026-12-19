@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { FileSignature, Home, LogOut } from "lucide-react";
+import { Home, LogOut } from "lucide-react";
 import { api, HORARIO, PERFIL_KEY, ROL, pesos, type FeedItem, type Lugar, type PerfilPublico } from "../api";
 import { Persona } from "../components/Tarjetas";
-import PactoView from "../components/PactoView";
 import Bienvenida from "./Bienvenida";
 
 /** Mi perfil, mi lugar (Modo Hogar) y mis matches. El pacto es una acción secundaria del match. */
@@ -12,7 +11,6 @@ export default function Perfil() {
   const [matches, setMatches] = useState<FeedItem[]>([]);
   const [pendientes, setPendientes] = useState<FeedItem[]>([]);
   const [lugar, setLugar] = useState<Lugar | null>(null);
-  const [pactoCon, setPactoCon] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -28,7 +26,6 @@ export default function Perfil() {
 
   if (!id) return <Bienvenida />;
   if (!yo) return <p className="muted">Cargando…</p>;
-  if (pactoCon) return <PactoView a={id} b={pactoCon} onClose={() => setPactoCon(null)} />;
 
   async function crearHogar(otro: string) {
     const h = await api<{ id: string }>("/api/hogares", { miembros: [id, otro] });
@@ -118,9 +115,6 @@ export default function Perfil() {
               <Home size={18} /> Crear hogar
             </button>
           </div>
-          <button className="link" onClick={() => setPactoCon(m.persona.id)}>
-            <FileSignature size={15} /> Ver pacto de convivencia sugerido
-          </button>
         </section>
       ))}
 
