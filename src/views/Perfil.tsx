@@ -71,7 +71,7 @@ export default function Perfil() {
       <div className="mobile">
         <h1>Roomies Cartago</h1>
         <p className="muted">Cuéntanos cómo vives. La IA arma tu perfil de convivencia y te muestra con quién sí podrías vivir, y por qué.</p>
-        <input placeholder="Tu alias (ej. Sofi)" value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} />
+        <input placeholder="Tu alias (ej. La madrugadora)" value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} />
         <textarea
           rows={7}
           placeholder="Habla o escribe libremente (usa el micrófono del teclado 🎤)"

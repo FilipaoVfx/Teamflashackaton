@@ -53,7 +53,7 @@ const diasDesdeHoy = (d: number) => new Date(Date.now() + d * 86400000).toISOStr
 
 function semilla(): DB {
   const h = "hogar-demo";
-  const m = ["demo-valentina", "demo-camila"];
+  const m = ["demo-1", "demo-2"];
   const partes = (monto: number) => ({ [m[0]]: Math.round(monto / 2), [m[1]]: monto - Math.round(monto / 2) });
   return {
     hogares: [{ id: h, nombre: "Casa Centro (DEMO)", miembros: m, reparto: { [m[0]]: 50, [m[1]]: 50 }, createdAt: "2026-11-01T12:00:00Z", demo: true }],
