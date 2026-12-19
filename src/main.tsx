@@ -1,9 +1,8 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import "maplibre-gl/dist/maplibre-gl.css";
 import "./styles.css";
-import Dashboard from "./views/Dashboard";
-import Reportar from "./views/Reportar";
+import Perfil from "./views/Perfil";
+import Tablero from "./views/Tablero";
 
 function App() {
   const [hash, setHash] = useState(location.hash);
@@ -12,7 +11,7 @@ function App() {
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
-  return hash.startsWith("#/reportar") ? <Reportar /> : <Dashboard />;
+  return hash.startsWith("#/perfil") ? <Perfil /> : <Tablero />;
 }
 
 createRoot(document.getElementById("root")!).render(

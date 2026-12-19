@@ -106,7 +106,7 @@ export function compatibilidad(a: Perfil, b: Perfil): Omit<Match, "otro"> | null
   const vA = set(a.valores);
   const vB = set(b.valores);
   const afin = Math.round(100 * (0.6 * jacc(gA, gB) + 0.4 * jacc(vA, vB)));
-  const coincidencias = [...[...gA].filter((x) => gB.has(x)), ...[...vA].filter((x) => vB.has(x))];
+  const coincidencias = [...new Set([...[...gA].filter((x) => gB.has(x)), ...[...vA].filter((x) => vB.has(x))])];
 
   const convivencia = Math.round(conv);
   return {
