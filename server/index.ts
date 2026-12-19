@@ -2,7 +2,7 @@ import express from "express";
 import path from "node:path";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { analyzeDamage } from "./analyze.js";
 import { addReport, consolidate, listReports } from "./store.js";
 
@@ -10,7 +10,7 @@ const app = express();
 app.use(express.json({ limit: "12mb" }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, ia: Boolean(process.env.ANTHROPIC_API_KEY) });
+  res.json({ ok: true, ia: Boolean(process.env.OPENAI_API_KEY) });
 });
 
 app.post("/api/reports", async (req, res) => {
@@ -36,11 +36,14 @@ app.post("/api/reports", async (req, res) => {
     addReport(report);
     res.json(report);
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) {
-      res.status(500).json({ error: "Falta o es inválida ANTHROPIC_API_KEY en .env" });
-    } else if (err instanceof Anthropic.RateLimitError) {
+    console.error(err);
+    if (err instanceof OpenAI.AuthenticationError) {
+      res.status(500).json({ error: "Falta o es inválida OPENAI_API_KEY en .env" });
+    } else if (err instanceof OpenAI.RateLimitError && err.code === "insufficient_quota") {
+      res.status(402).json({ error: "La cuenta de OpenAI no tiene créditos." });
+    } else if (err instanceof OpenAI.RateLimitError) {
       res.status(429).json({ error: "Demasiadas solicitudes, intenta en unos segundos." });
-    } else if (err instanceof Anthropic.APIError) {
+    } else if (err instanceof OpenAI.APIError) {
       res.status(502).json({ error: `Error de IA (${err.status}).` });
     } else {
       res.status(500).json({ error: err instanceof Error ? err.message : "Error desconocido" });

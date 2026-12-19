@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { z } from "zod";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { zodTextFormat } from "openai/helpers/zod";
 
 // Lo que la IA devuelve por cada foto. Es EVIDENCIA, no un veredicto:
 // prioriza la visita de un ingeniero, no la reemplaza.
@@ -48,33 +48,26 @@ Tu trabajo: clasificar el daño visible para PRIORIZAR la visita de un ingeniero
 - Extrae datos de censo SOLO si el ciudadano los menciona; si no, usa null.
 - Escribe en español claro, sin tecnicismos para la recomendación al ciudadano.`;
 
-const client = new Anthropic();
+const client = new OpenAI();
+const MODEL = process.env.OPENAI_MODEL || "gpt-5.4-mini";
 
 export async function analyzeDamage(imageBase64: string, mediaType: string, descripcion: string): Promise<Analysis> {
-  const response = await client.messages.parse({
-    model: "claude-opus-5-5",
-    max_tokens: 4000,
-    output_config: { effort: "low", format: zodOutputFormat(AnalysisSchema) },
-    system: SYSTEM,
-    messages: [
+  const response = await client.responses.parse({
+    model: MODEL,
+    reasoning: { effort: "low" },
+    instructions: SYSTEM,
+    input: [
       {
         role: "user",
         content: [
-          {
-            type: "image",
-            source: {
-              type: "base64",
-              media_type: mediaType as "image/jpeg" | "image/png" | "image/webp" | "image/gif",
-              data: imageBase64,
-            },
-          },
-          { type: "text", text: `Descripción del ciudadano: ${descripcion || "(sin descripción)"}` },
+          { type: "input_image", image_url: `data:${mediaType};base64,${imageBase64}`, detail: "auto" },
+          { type: "input_text", text: `Descripción del ciudadano: ${descripcion || "(sin descripción)"}` },
         ],
       },
     ],
+    text: { format: zodTextFormat(AnalysisSchema, "analisis_dano") },
   });
 
-  if (response.stop_reason === "refusal") throw new Error("El modelo no pudo analizar esta imagen.");
-  if (!response.parsed_output) throw new Error("Respuesta de IA sin formato válido.");
-  return response.parsed_output;
+  if (!response.output_parsed) throw new Error("La IA no devolvió un análisis válido.");
+  return response.output_parsed;
 }
