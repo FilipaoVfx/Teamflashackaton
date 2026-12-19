@@ -3,14 +3,14 @@ import path from "node:path";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import OpenAI from "openai";
-import { analyzeDamage } from "./analyze.js";
+import { AI_INFO, analyzeDamage } from "./analyze.js";
 import { addReport, consolidate, listReports } from "./store.js";
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, ia: Boolean(process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY) });
+  res.json({ ok: true, ia: Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY), ...AI_INFO });
 });
 
 app.post("/api/reports", async (req, res) => {
@@ -65,4 +65,4 @@ if (fs.existsSync(dist)) {
 }
 
 const port = Number(process.env.PORT ?? 8787);
-app.listen(port, "0.0.0.0", () => console.log(`API Reconstruye en http://localhost:${port}`));
+app.listen(port, "0.0.0.0", () => console.log(`API Reconstruye en http://localhost:${port} · IA: ${AI_INFO.provider}/${AI_INFO.model}`));

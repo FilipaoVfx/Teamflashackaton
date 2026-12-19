@@ -48,18 +48,31 @@ Tu trabajo: clasificar el daño visible para PRIORIZAR la visita de un ingeniero
 - Extrae datos de censo SOLO si el ciudadano los menciona; si no, usa null.
 - Escribe en español claro, sin tecnicismos para la recomendación al ciudadano.`;
 
-// OpenRouter (OPENROUTER_API_KEY) o OpenAI directo (OPENAI_API_KEY): misma API compatible.
-const viaOpenRouter = Boolean(process.env.OPENROUTER_API_KEY);
-const client = new OpenAI(
-  viaOpenRouter
-    ? {
+// Proveedor según la clave presente en .env (todos hablan la API compatible con OpenAI).
+// Orden: Gemini (gratis) → OpenRouter → OpenAI directo.
+function provider() {
+  if (process.env.GEMINI_API_KEY)
+    return {
+      name: "gemini",
+      opts: { apiKey: process.env.GEMINI_API_KEY, baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/" },
+      model: "gemini-3.5-flash-lite",
+    };
+  if (process.env.OPENROUTER_API_KEY)
+    return {
+      name: "openrouter",
+      opts: {
         apiKey: process.env.OPENROUTER_API_KEY,
         baseURL: "https://openrouter.ai/api/v1",
         defaultHeaders: { "X-Title": "Reconstruye Cartago" },
-      }
-    : {},
-);
-const MODEL = process.env.AI_MODEL || (viaOpenRouter ? "openai/gpt-5.4-mini" : "gpt-5.4-mini");
+      },
+      model: "openai/gpt-5.4-mini",
+    };
+  return { name: "openai", opts: {}, model: "gpt-5.4-mini" };
+}
+const P = provider();
+const client = new OpenAI(P.opts);
+const MODEL = process.env.AI_MODEL || P.model;
+export const AI_INFO = { provider: P.name, model: MODEL };
 
 export async function analyzeDamage(imageBase64: string, mediaType: string, descripcion: string): Promise<Analysis> {
   const completion = await client.chat.completions.parse({

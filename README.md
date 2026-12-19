@@ -23,7 +23,7 @@ El sismo de magnitud 7,4 del 10 de agosto de 2026 dejó en Cartago **5.228 famil
 
 ## Cómo se usa la IA
 
-Un modelo de visión ligero y barato (`openai/gpt-5.4-mini` vía OpenRouter) analiza la foto con visión y la descripción en lenguaje natural, y devuelve **datos estructurados validados con un esquema** (`server/analyze.ts`). Sin IA, clasificar cientos de fotos y extraer el censo de textos libres requiere que un técnico revise una por una. Con IA ocurre en segundos, desde el celular del afectado.
+Un modelo de visión ligero (`gemini-3.5-flash-lite` de Google; también funciona con `gpt-5.4-mini` vía OpenRouter u OpenAI) analiza la foto con visión y la descripción en lenguaje natural, y devuelve **datos estructurados validados con un esquema** (`server/analyze.ts`). Sin IA, clasificar cientos de fotos y extraer el censo de textos libres requiere que un técnico revise una por una. Con IA ocurre en segundos, desde el celular del afectado.
 
 ## Cómo probarlo
 
@@ -34,7 +34,7 @@ Un modelo de visión ligero y barato (`openai/gpt-5.4-mini` vía OpenRouter) ana
 
 ```bash
 npm install
-cp .env.example .env      # pon tu OPENROUTER_API_KEY (u OPENAI_API_KEY)
+cp .env.example .env      # pon tu GEMINI_API_KEY (u OPENROUTER_API_KEY / OPENAI_API_KEY)
 npm run dev               # web en :5173 (con --host), API en :8787
 ```
 
@@ -42,7 +42,7 @@ Para que el público lo use desde el celular, expón el puerto 5173 con un túne
 
 ## Stack
 
-React + Vite + MapLibre GL (frontend) · Express + OpenAI SDK (vía OpenRouter) + Zod (API) · almacenamiento en JSON local.
+React + Vite + MapLibre GL (frontend) · Express + OpenAI SDK (API compatible: Gemini / OpenRouter / OpenAI) + Zod (API) · almacenamiento en JSON local.
 
 ## Qué aprendimos
 
