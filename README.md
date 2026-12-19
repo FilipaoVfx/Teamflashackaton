@@ -1,68 +1,71 @@
-# Reconstruye Cartago
+# Roomies Cartago
 
-**TutAIna Hackathon Cartago 2026 · Categoría: Infraestructura**
+**TutAIna Hackathon Cartago 2026 · Categoría: Social**
 
-De la foto del daño a la visita del ingeniero, sin papeleo.
+> No es encontrar roomie. Es poder convivir con él.
 
 ## El problema
 
-El sismo de magnitud 7,4 del 10 de agosto de 2026 dejó en Cartago **5.228 familias damnificadas, 2.232 viviendas averiadas y 249 colapsadas**, según la Fundación Carvajal con corte al 30 de septiembre. Un mes después, apenas **60 familias** habían empezado a recibir ayudas para mejorar su vivienda.
+Arrendar solo es caro; compartir lo baja a la mitad. Pero la gente no busca roomie por un motivo que los anuncios no resuelven: **el miedo a convivir con un desconocido** y a pelear por la plata de la casa.
 
-- **A quién le pasa:** a las familias con la casa averiada, muchas en bahareque o mampostería sin confinar en el centro, que no saben si es seguro seguir viviendo ahí y esperan una visita técnica.
-- **Por qué importa:** el censo que alimenta el Registro Único de Damnificados (RUD) se hace casa por casa y en papel. La alcaldía no tiene cómo saber **cuál casa visitar primero**, y una casa en riesgo puede quedar al final de la fila.
-- **Otras soluciones posibles:** censos en papel, formularios genéricos (Google Forms) e inspección por drones o satélite. Ninguna convierte una foto ciudadana en una prioridad accionable en segundos.
+- **A quién le pasa:** a estudiantes y trabajadores jóvenes de Cartago con presupuesto limitado, y a quienes llegan a estudiar desde municipios vecinos. La sede de Univalle en Cartago funciona desde el 17 de noviembre de 2026 en espacios prestados (Cotecnova y colegios).
+- **Por qué importa hoy en Cartago:**
+  - Después del sismo del 10 de agosto, el Gobierno puso un tope temporal a los arriendos en los municipios afectados (Decreto 1423 de 2026).
+  - Desde octubre de 2026, por El Niño, en Cartago se cobra un **recargo a la energía**: los kWh por encima del 110 % del promedio histórico se facturan ×1,30 en estratos 1 a 3. **Un roomie nuevo puede disparar ese recargo sin que nadie lo note.**
+- **Otras soluciones:** clasificados y apps de roomies (CompartoApto, Buscoroomie, Badi) para *encontrar*, y apps para dividir gastos (Splitwise, AlgoFalta) para *pagar*. Ninguna une el antes y el después de la mudanza, y ninguna conoce las reglas de Cartago.
 
 ## La solución
 
-1. El ciudadano escanea un QR, **toma una foto del daño** y cuenta su situación (puede dictarla con el micrófono).
-2. **La IA clasifica el daño**: elemento afectado, tipo, severidad de 0 a 4, riesgo inmediato y material probable. Además extrae los datos del censo (personas, población vulnerable, habitabilidad) y le dice al ciudadano qué hacer mientras llega la visita.
-3. Los reportes cercanos (a menos de 25 m) se **consolidan en un predio**: más fotos significan más evidencia y más confianza.
-4. La alcaldía ve un **mapa en vivo y una cola de visitas priorizada** con pesos explícitos e inspeccionables.
+1. **Perfil de convivencia por voz o texto.** Cuentas cómo vives en 30 segundos y la IA arma tu perfil: horarios, aseo, ruido, visitas, mascotas, presupuesto, hobbies y valores.
+2. **Compatibilidad explicada.** 75 % convivencia (lo que causa peleas) + 25 % afinidad (lo que da conversación), con **razones y alertas** concretas, no un porcentaje opaco. Contacto solo con **doble aceptación**.
+3. **Pacto de convivencia** redactado a la medida de los dos: reparto del arriendo y los servicios, reglas de la casa y puntos sensibles acordados antes de mudarse.
+4. **La plata de la casa sin peleas:**
+   - **Recibo por foto:** la IA lee el monto, la fecha límite y el consumo frente al promedio, **detecta el recargo de energía de Cartago** y deja decidir quién lo asume.
+   - **Libro del hogar y cuentas claras:** quién pagó qué y el mínimo de transferencias para quedar a paz y salvo.
+   - **Historial de convivencia:** los pagos a tiempo, con tu consentimiento, aparecen en tu próximo match.
 
-> Es un triaje que **prioriza** la visita de un ingeniero. **No la reemplaza** ni emite dictámenes estructurales.
-
-## Datos reales del territorio: qué reconstruir, no solo qué reparar
-
-Una panadería construida hace 20 años respondía a las condiciones de su sector en ese momento. Esas condiciones cambiaron. Por eso, al hacer clic en cualquier punto del mapa o en un predio reportado, el técnico ve **qué hay, qué falta y qué sobra en un radio de 500 m**:
-
-- **Intensidad del sismo en ese punto:** MMI, aceleración del suelo y Vs30, desde el **USGS ShakeMap** (`us6000tjl2`, v11). Se consulta en vivo a la API de USGS y se guarda una copia local por si falla la red.
-- **Servicios existentes:** **2.634 lugares de Overture Maps** (release `2026-10-21.0`) agrupados por necesidad: salud, educación, abastecimiento, parques, comunitario, bancos, comida, comercio, culto y movilidad. Se regeneran con `python scripts/overture_cartago.py`.
-- **Brecha:** "Falta" si el servicio esencial más cercano está más lejos de la distancia caminable recomendada (salud ≤ 800 m, educación ≤ 600 m, abastecimiento ≤ 400 m, parques ≤ 400 m). "Sobra" si la concentración local supera 1,6 veces el promedio de la ciudad (cociente de localización).
-
-Son reglas explícitas y explicables, no una predicción. La cobertura de Overture es parcial: un "Falta" se valida en campo.
+Roomies **no mueve ni guarda plata**: lleva las cuentas claras y cada quien paga desde su banco.
 
 ## Cómo se usa la IA
 
-Un modelo de visión ligero (`gemini-3.5-flash-lite` de Google; también funciona con `gpt-5.4-mini` vía OpenRouter u OpenAI) analiza la foto con visión y la descripción en lenguaje natural, y devuelve **datos estructurados validados con un esquema** (`server/analyze.ts`). Sin IA, clasificar cientos de fotos y extraer el censo de textos libres requiere que un técnico revise una por una. Con IA ocurre en segundos, desde el celular del afectado.
+- **Habla libre → perfil estructurado** (validado con esquema Zod): entiende "trabajo de noche, tengo una gata y odio los platos sucios".
+- **Lectura de recibos con visión:** monto, fecha, kWh, promedio y estrato.
+- **Redacción del pacto** a partir de los dos perfiles y de las alertas detectadas.
+
+El puntaje de compatibilidad y el cálculo del recargo son **reglas explícitas**, no la IA: así son explicables y la app sigue funcionando si la IA falla (el pacto tiene plantilla de respaldo).
 
 ## Cómo probarlo
 
-- Abre el tablero, escanea el QR con el celular y sube la foto de una grieta. Aparece en el mapa en unos segundos.
-- Varios reportes del mismo punto suben la confianza y la prioridad del predio.
+- **Tablero en vivo** (`/`): QR, perfiles en tiempo real, parejas más compatibles y su pacto.
+- **App móvil** (`/#/perfil`): crea tu perfil, marca "Me interesa", abre el pacto y crea el hogar.
+- **Hogar** (`/#/hogar/hogar-demo`): sube `demo/factura-energia-demo.jpg` (recibo ficticio) y mira la detección del recargo.
+
+Los perfiles marcados **(DEMO)** son ficticios.
 
 ## Cómo correrlo
 
 ```bash
 npm install
-cp .env.example .env      # pon tu GEMINI_API_KEY (u OPENROUTER_API_KEY / OPENAI_API_KEY)
-npm run dev               # web en :5173 (con --host), API en :8787
+cp .env.example .env      # GEMINI_API_KEY (gratis en aistudio.google.com), u OPENROUTER_API_KEY / OPENAI_API_KEY
+npm run dev               # web en :5173, API en :8787
 ```
 
-Para que el público lo use desde el celular, expón el puerto 5173 con un túnel HTTPS (por ejemplo `cloudflared tunnel --url http://localhost:5173`) y pon esa URL en `VITE_PUBLIC_URL`. El GPS del celular solo funciona sobre HTTPS. Sin él, la ubicación queda marcada como aproximada.
+Para usarlo desde el celular: `cloudflared tunnel --url http://localhost:5173` y poner esa URL en `VITE_PUBLIC_URL` (el QR se actualiza solo).
 
 ## Stack
 
-React + Vite + MapLibre GL + OpenFreeMap (frontend) · Express + OpenAI SDK (API compatible: Gemini / OpenRouter / OpenAI) + Zod (API) · almacenamiento en JSON local.
+React + Vite (PWA) · Express · OpenAI SDK sobre API compatible (Gemini, OpenRouter u OpenAI) · Zod · almacenamiento JSON local.
 
 ## Qué aprendimos
 
-_(Completar al final del día.)_
+_(Completar al cierre.)_
 
 ## Fuentes
 
-- Fundación Carvajal, boletín "La solidaridad nos une" (cifras con corte al 30 de septiembre de 2026)
-- El Norte Hoy: daños en infraestructura (12 de agosto de 2026) y ayudas para 60 viviendas
-- Radio Nacional: ruta del Registro Único de Damnificados (RUD)
+- Recargo de energía en Cartago: Ciudad Región, 5 de octubre de 2026 (programa transitorio de la CREG; falta verificar el número de la resolución).
+- Univalle sede Cartago en espacios prestados: El Norte Hoy, 16 de noviembre de 2026.
+- Decretos 1422 y 1423 de 2026 (MinVivienda): subsidio de arrendamiento temporal y tope a los arriendos.
+- Investigación de mercado (Roomi, DadaRoom, Roomster, Badi, competidores en Colombia): ver `PLAN.md` §10.
 
 ## Licencia
 
