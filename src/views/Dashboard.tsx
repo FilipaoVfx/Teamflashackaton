@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import MapView from "../components/MapView";
+import MapView, { type Capas } from "../components/MapView";
+import Contexto from "../components/Contexto";
 import { ELEMENTO, SEVERIDAD, type Predio } from "../types";
 
 const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL as string | undefined) || location.origin;
@@ -10,6 +11,8 @@ export default function Dashboard() {
   const [total, setTotal] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [qr, setQr] = useState("");
+  const [pick, setPick] = useState<{ lat: number; lng: number } | null>(null);
+  const [capas, setCapas] = useState<Capas>({ sismo: true, lugares: true });
 
   useEffect(() => {
     QRCode.toDataURL(`${PUBLIC_URL}/#/reportar`, { margin: 1, width: 220 }).then(setQr);
@@ -55,7 +58,33 @@ export default function Dashboard() {
       </header>
 
       <main className="body">
-        <MapView predios={predios} selectedId={selected} onSelect={setSelected} />
+        <div className="mapwrap">
+          <MapView
+            predios={predios}
+            selectedId={selected}
+            onSelect={(id) => {
+              setPick(null);
+              setSelected(id);
+            }}
+            onPick={(lat, lng) => {
+              setSelected(null);
+              setPick({ lat, lng });
+            }}
+            pick={pick}
+            capas={capas}
+          />
+          <div className="layers">
+            <label>
+              <input type="checkbox" checked={capas.sismo} onChange={(e) => setCapas({ ...capas, sismo: e.target.checked })} />
+              Intensidad del sismo (USGS)
+            </label>
+            <label>
+              <input type="checkbox" checked={capas.lugares} onChange={(e) => setCapas({ ...capas, lugares: e.target.checked })} />
+              Servicios existentes (Overture)
+            </label>
+            <span className="hint">Haz clic en cualquier punto para ver qué necesita ese sector</span>
+          </div>
+        </div>
 
         <aside className="side">
           <div className="qr">
@@ -68,6 +97,13 @@ export default function Dashboard() {
 
           {sel ? (
             <Detail p={sel} onBack={() => setSelected(null)} />
+          ) : pick ? (
+            <div className="detail">
+              <button className="link" onClick={() => setPick(null)}>
+                ← Volver a la cola
+              </button>
+              <Contexto lat={pick.lat} lng={pick.lng} />
+            </div>
           ) : (
             <>
               <h2>Cola de visitas priorizada</h2>
@@ -145,6 +181,7 @@ function Detail({ p, onBack }: { p: Predio; onBack: () => void }) {
       </dl>
       <p>{a.justificacion}</p>
       {p.ultimo.descripcion && <blockquote>“{p.ultimo.descripcion}”</blockquote>}
+      <Contexto lat={p.lat} lng={p.lng} />
     </div>
   );
 }

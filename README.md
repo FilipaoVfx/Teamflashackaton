@@ -21,6 +21,16 @@ El sismo de magnitud 7,4 del 10 de agosto de 2026 dejó en Cartago **5.228 famil
 
 > Es un triaje que **prioriza** la visita de un ingeniero. **No la reemplaza** ni emite dictámenes estructurales.
 
+## Datos reales del territorio: qué reconstruir, no solo qué reparar
+
+Una panadería construida hace 20 años respondía a las condiciones de su sector en ese momento. Esas condiciones cambiaron. Por eso, al hacer clic en cualquier punto del mapa o en un predio reportado, el técnico ve **qué hay, qué falta y qué sobra en un radio de 500 m**:
+
+- **Intensidad del sismo en ese punto:** MMI, aceleración del suelo y Vs30, desde el **USGS ShakeMap** (`us6000tjl2`, v11). Se consulta en vivo a la API de USGS y se guarda una copia local por si falla la red.
+- **Servicios existentes:** **2.634 lugares de Overture Maps** (release `2026-10-21.0`) agrupados por necesidad: salud, educación, abastecimiento, parques, comunitario, bancos, comida, comercio, culto y movilidad. Se regeneran con `python scripts/overture_cartago.py`.
+- **Brecha:** "Falta" si el servicio esencial más cercano está más lejos de la distancia caminable recomendada (salud ≤ 800 m, educación ≤ 600 m, abastecimiento ≤ 400 m, parques ≤ 400 m). "Sobra" si la concentración local supera 1,6 veces el promedio de la ciudad (cociente de localización).
+
+Son reglas explícitas y explicables, no una predicción. La cobertura de Overture es parcial: un "Falta" se valida en campo.
+
 ## Cómo se usa la IA
 
 Un modelo de visión ligero (`gemini-3.5-flash-lite` de Google; también funciona con `gpt-5.4-mini` vía OpenRouter u OpenAI) analiza la foto con visión y la descripción en lenguaje natural, y devuelve **datos estructurados validados con un esquema** (`server/analyze.ts`). Sin IA, clasificar cientos de fotos y extraer el censo de textos libres requiere que un técnico revise una por una. Con IA ocurre en segundos, desde el celular del afectado.
@@ -42,7 +52,7 @@ Para que el público lo use desde el celular, expón el puerto 5173 con un túne
 
 ## Stack
 
-React + Vite + MapLibre GL (frontend) · Express + OpenAI SDK (API compatible: Gemini / OpenRouter / OpenAI) + Zod (API) · almacenamiento en JSON local.
+React + Vite + MapLibre GL + OpenFreeMap (frontend) · Express + OpenAI SDK (API compatible: Gemini / OpenRouter / OpenAI) + Zod (API) · almacenamiento en JSON local.
 
 ## Qué aprendimos
 

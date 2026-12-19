@@ -55,3 +55,16 @@ blockquote { margin: 0.5rem 0; padding-left: 0.75rem; border-left: 3px solid #d1
   .body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
   .stats { gap: 0.75rem; }
 }
+
+/* Capas y contexto */
+.mapwrap { position: relative; min-height: 0; }
+.layers { position: absolute; top: 10px; left: 10px; background: #fff; border-radius: 10px; padding: 0.5rem 0.75rem; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15); display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; }
+.layers .hint { color: #6b7280; font-size: 0.75rem; }
+.ctx h3 { font-size: 0.95rem; margin: 1rem 0 0.25rem; }
+.recos { padding-left: 1.1rem; margin: 0.5rem 0; font-size: 0.88rem; }
+.recos li { margin-bottom: 0.3rem; }
+.grupos { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.grupos th { text-align: left; color: #6b7280; font-weight: 500; border-bottom: 1px solid #e5e7eb; padding: 0.2rem; }
+.grupos td { padding: 0.25rem 0.2rem; border-bottom: 1px solid #f3f4f6; }
+.dot.sm { width: 9px; height: 9px; display: inline-block; margin-right: 0.35rem; vertical-align: middle; }
+.estado { font-weight: 700; }

@@ -5,6 +5,10 @@ import { randomUUID } from "node:crypto";
 import OpenAI from "openai";
 import { AI_INFO, analyzeDamage } from "./analyze.js";
 import { addReport, consolidate, listReports } from "./store.js";
+import { ensureShakeMap, getShakeInfo } from "./shakemap.js";
+import { contexto } from "./contexto.js";
+
+ensureShakeMap(); // precarga el ShakeMap de USGS al arrancar
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
@@ -51,6 +55,25 @@ app.post("/api/reports", async (req, res) => {
       res.status(500).json({ error: err instanceof Error ? err.message : "Error desconocido" });
     }
   }
+});
+
+app.get("/api/shakemap", async (_req, res) => {
+  const info = await getShakeInfo();
+  if (!info) {
+    res.status(503).json({ error: "ShakeMap de USGS no disponible por ahora." });
+    return;
+  }
+  res.set("Cache-Control", "public, max-age=3600").json(info);
+});
+
+app.get("/api/contexto", async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    res.status(400).json({ error: "lat y lng son obligatorios" });
+    return;
+  }
+  res.json(await contexto(lat, lng));
 });
 
 app.get("/api/predios", (_req, res) => {
