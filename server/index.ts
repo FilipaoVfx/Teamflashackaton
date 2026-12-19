@@ -10,7 +10,7 @@ const app = express();
 app.use(express.json({ limit: "12mb" }));
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, ia: Boolean(process.env.OPENAI_API_KEY) });
+  res.json({ ok: true, ia: Boolean(process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY) });
 });
 
 app.post("/api/reports", async (req, res) => {
@@ -38,9 +38,11 @@ app.post("/api/reports", async (req, res) => {
   } catch (err) {
     console.error(err);
     if (err instanceof OpenAI.AuthenticationError) {
-      res.status(500).json({ error: "Falta o es inválida OPENAI_API_KEY en .env" });
+      res.status(500).json({ error: "Falta o es inválida la clave de IA en .env" });
     } else if (err instanceof OpenAI.RateLimitError && err.code === "insufficient_quota") {
-      res.status(402).json({ error: "La cuenta de OpenAI no tiene créditos." });
+      res.status(402).json({ error: "La cuenta de IA no tiene créditos." });
+    } else if (err instanceof OpenAI.APIError && err.status === 402) {
+      res.status(402).json({ error: "La cuenta de IA no tiene créditos." });
     } else if (err instanceof OpenAI.RateLimitError) {
       res.status(429).json({ error: "Demasiadas solicitudes, intenta en unos segundos." });
     } else if (err instanceof OpenAI.APIError) {

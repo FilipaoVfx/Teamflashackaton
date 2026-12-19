@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { z } from "zod";
-import { zodTextFormat } from "openai/helpers/zod";
+import { zodResponseFormat } from "openai/helpers/zod";
 
 // Lo que la IA devuelve por cada foto. Es EVIDENCIA, no un veredicto:
 // prioriza la visita de un ingeniero, no la reemplaza.
@@ -48,26 +48,38 @@ Tu trabajo: clasificar el daño visible para PRIORIZAR la visita de un ingeniero
 - Extrae datos de censo SOLO si el ciudadano los menciona; si no, usa null.
 - Escribe en español claro, sin tecnicismos para la recomendación al ciudadano.`;
 
-const client = new OpenAI();
-const MODEL = process.env.OPENAI_MODEL || "gpt-5.4-mini";
+// OpenRouter (OPENROUTER_API_KEY) o OpenAI directo (OPENAI_API_KEY): misma API compatible.
+const viaOpenRouter = Boolean(process.env.OPENROUTER_API_KEY);
+const client = new OpenAI(
+  viaOpenRouter
+    ? {
+        apiKey: process.env.OPENROUTER_API_KEY,
+        baseURL: "https://openrouter.ai/api/v1",
+        defaultHeaders: { "X-Title": "Reconstruye Cartago" },
+      }
+    : {},
+);
+const MODEL = process.env.AI_MODEL || (viaOpenRouter ? "openai/gpt-5.4-mini" : "gpt-5.4-mini");
 
 export async function analyzeDamage(imageBase64: string, mediaType: string, descripcion: string): Promise<Analysis> {
-  const response = await client.responses.parse({
+  const completion = await client.chat.completions.parse({
     model: MODEL,
-    reasoning: { effort: "low" },
-    instructions: SYSTEM,
-    input: [
+    ...(MODEL.includes("gpt-5") ? { reasoning_effort: "low" as const } : {}),
+    messages: [
+      { role: "system", content: SYSTEM },
       {
         role: "user",
         content: [
-          { type: "input_image", image_url: `data:${mediaType};base64,${imageBase64}`, detail: "auto" },
-          { type: "input_text", text: `Descripción del ciudadano: ${descripcion || "(sin descripción)"}` },
+          { type: "image_url", image_url: { url: `data:${mediaType};base64,${imageBase64}` } },
+          { type: "text", text: `Descripción del ciudadano: ${descripcion || "(sin descripción)"}` },
         ],
       },
     ],
-    text: { format: zodTextFormat(AnalysisSchema, "analisis_dano") },
+    response_format: zodResponseFormat(AnalysisSchema, "analisis_dano"),
   });
 
-  if (!response.output_parsed) throw new Error("La IA no devolvió un análisis válido.");
-  return response.output_parsed;
+  const msg = completion.choices[0]?.message;
+  if (msg?.refusal) throw new Error("La IA no pudo analizar esta imagen.");
+  if (!msg?.parsed) throw new Error("La IA no devolvió un análisis válido.");
+  return msg.parsed;
 }
