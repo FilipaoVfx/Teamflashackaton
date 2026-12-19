@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Perfil } from "./perfil.js";
 import { SEMILLAS } from "./seed.js";
+import { reiniciarLugares } from "./lugar.js";
 
 /** Almacenamiento en JSON local: suficiente para el prototipo de la hackathon. */
 const DIR = path.resolve("data");
@@ -50,6 +51,7 @@ export const totalMutuos = () => {
 export function reiniciar(conDemo: boolean) {
   perfiles = conDemo ? [...SEMILLAS] : [];
   likes = {};
+  reiniciarLugares(conDemo);
   guardar(F_PERFILES, perfiles);
   guardar(F_LIKES, likes);
 }

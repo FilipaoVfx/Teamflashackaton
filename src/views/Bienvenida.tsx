@@ -1,0 +1,148 @@
+import { useState } from "react";
+import { ArrowLeft, ArrowRight, Camera, Home, Loader2, Search, X } from "lucide-react";
+import { api, PERFIL_KEY, type PerfilPublico } from "../api";
+
+async function reducir(file: File, max = 1400): Promise<string> {
+  const img = await createImageBitmap(file);
+  const s = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * s);
+  c.height = Math.round(img.height * s);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+
+const PROMPTS = ["Presupuesto y barrio", "¿Madrugas o eres nocturno?", "Aseo, ruido, visitas", "Mascotas, fumar", "Hobbies y música", "Lo que más valoras"];
+
+/** Primer paso: elegir modo. Modo Hogar publica su lugar (fotos + descripción) y la IA arma el anuncio. */
+export default function Bienvenida() {
+  const [modo, setModo] = useState<"hogar" | "roomie" | null>(null);
+  const [alias, setAlias] = useState("");
+  const [texto, setTexto] = useState("");
+  const [lugarTexto, setLugarTexto] = useState("");
+  const [fotos, setFotos] = useState<string[]>([]);
+  const [contacto, setContacto] = useState("");
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!modo)
+    return (
+      <div className="stack">
+        <section className="hero">
+          <span className="eyebrow">Roomies · Cartago</span>
+          <h1>Encuentra con quién sí puedes convivir.</h1>
+          <p>Elige cómo empiezas. Puedes cambiarlo después.</p>
+        </section>
+        <button className="modo-card" onClick={() => setModo("roomie")}>
+          <Search size={28} />
+          <span>
+            <b>Modo Roomie</b>
+            <small>Busco un lugar donde vivir</small>
+          </span>
+          <ArrowRight size={20} />
+        </button>
+        <button className="modo-card" onClick={() => setModo("hogar")}>
+          <Home size={28} />
+          <span>
+            <b>Modo Hogar</b>
+            <small>Tengo el lugar y busco con quién compartirlo</small>
+          </span>
+          <ArrowRight size={20} />
+        </button>
+      </div>
+    );
+
+  async function agregarFotos(files: FileList) {
+    const nuevas = await Promise.all([...files].slice(0, 4 - fotos.length).map((f) => reducir(f)));
+    setFotos((x) => [...x, ...nuevas].slice(0, 4));
+  }
+
+  async function crear() {
+    setCargando(true);
+    setError("");
+    try {
+      const p = await api<PerfilPublico>("/api/perfiles", { alias, texto, contacto, modo, lugarTexto, fotos });
+      localStorage.setItem(PERFIL_KEY, p.id);
+      location.hash = "#/explorar";
+      location.reload();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error");
+      setCargando(false);
+    }
+  }
+
+  const listo = alias && texto.length >= 20 && (modo === "roomie" || lugarTexto.length >= 15 || fotos.length > 0);
+
+  return (
+    <div className="stack">
+      <button className="link" onClick={() => setModo(null)} style={{ alignSelf: "flex-start" }}>
+        <ArrowLeft size={16} /> Cambiar modo
+      </button>
+      <section className="hero" style={{ paddingTop: 0 }}>
+        <span className="eyebrow">{modo === "hogar" ? "Modo Hogar" : "Modo Roomie"}</span>
+        <h1>{modo === "hogar" ? "Muestra tu lugar" : "Cuéntanos cómo vives"}</h1>
+      </section>
+
+      {modo === "hogar" && (
+        <>
+          <div className="fotos-grid">
+            {fotos.map((f, i) => (
+              <div key={i} className="foto-mini" style={{ backgroundImage: `url(${f})` }}>
+                <button className="icon-btn" aria-label="Quitar foto" onClick={() => setFotos((x) => x.filter((_, j) => j !== i))}>
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+            {fotos.length < 4 && (
+              <label className="foto-mini agregar">
+                <Camera size={24} />
+                <small>Fotos del lugar</small>
+                <input type="file" accept="image/*" multiple onChange={(e) => e.target.files && agregarFotos(e.target.files)} />
+              </label>
+            )}
+          </div>
+          <label className="field">
+            Cómo es el lugar
+            <textarea
+              rows={4}
+              placeholder="Precio, barrio, si tiene baño propio, servicios incluidos, aire o ventilador, reglas… y lo que tú aportas (muebles, internet, nevera)."
+              value={lugarTexto}
+              onChange={(e) => setLugarTexto(e.target.value)}
+            />
+          </label>
+        </>
+      )}
+
+      <label className="field">
+        Tu alias
+        <input placeholder="Ej. La madrugadora" value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} />
+      </label>
+      <label className="field">
+        {modo === "hogar" ? "Cómo vives tú y a quién buscas" : "Cómo vives y qué buscas"}
+        <textarea rows={5} placeholder="Habla o escribe libremente. Usa el micrófono del teclado." value={texto} onChange={(e) => setTexto(e.target.value)} />
+      </label>
+      <div className="prompts">
+        {PROMPTS.map((g) => (
+          <span key={g}>{g}</span>
+        ))}
+      </div>
+      <label className="field">
+        WhatsApp (opcional)
+        <input placeholder="Solo se comparte si ambos aceptan" value={contacto} onChange={(e) => setContacto(e.target.value)} inputMode="tel" />
+      </label>
+      {error && <p className="alert">{error}</p>}
+      <button className="block" disabled={cargando || !listo} onClick={crear}>
+        {cargando ? (
+          <>
+            <Loader2 size={18} className="spin" /> {modo === "hogar" ? "Armando tu anuncio" : "Armando tu perfil"}
+          </>
+        ) : (
+          <>
+            {modo === "hogar" ? "Publicar y ver roomies" : "Ver lugares para mí"} <ArrowRight size={18} />
+          </>
+        )}
+      </button>
+      <p className="fine">Sin cédula ni datos sensibles. Tu contacto nunca se muestra sin doble aceptación.</p>
+    </div>
+  );
+}

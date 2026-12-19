@@ -4,7 +4,7 @@
   "short_name": "Roomies",
   "description": "Encuentra con quién sí puedes convivir y lleven la plata de la casa sin peleas.",
   "lang": "es-CO",
-  "start_url": "/#/perfil",
+  "start_url": "/#/explorar",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -17,7 +17,7 @@
     { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Mis compatibles", "url": "/#/perfil", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Explorar", "url": "/#/explorar", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Mi hogar", "url": "/#/hogar/hogar-demo", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -4,9 +4,10 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import OpenAI from "openai";
 import { AI_INFO, hayIA } from "./ai.js";
-import { extraerPerfil, type Perfil } from "./perfil.js";
+import { extraerPerfil, modoDe, type Modo, type Perfil } from "./perfil.js";
 import { agregarPerfil, esMutuo, like, listarPerfiles, obtenerPerfil, registrarLike, reiniciar, totalMutuos } from "./store.js";
-import { matchesDe, mejoresParejas } from "./match.js";
+import { compatibilidad, matchesDe, mejoresParejas } from "./match.js";
+import { extraerLugar, guardarFotos, listarLugares, lugarDe, publicarLugar, UPLOADS } from "./lugar.js";
 import { generarPacto } from "./pacto.js";
 import { agregarGasto, crearHogar, dividir, estadoHogar, historialDe, hogaresDe, obtenerHogar, registrarPago } from "./hogar.js";
 import { estimarRecargo, leerFactura } from "./factura.js";
@@ -15,7 +16,9 @@ const app = express();
 app.use(express.json({ limit: "8mb" }));
 
 /** Vista pública de un perfil: nunca incluye el contacto ni el texto original. */
-const publico = ({ contacto: _c, texto: _t, ...p }: Perfil) => ({ ...p, historial: historialDe(p.id) });
+const publico = ({ contacto: _c, texto: _t, ...p }: Perfil) => ({ ...p, modo: modoDe(p), historial: historialDe(p.id) });
+
+app.use("/uploads", express.static(UPLOADS, { maxAge: "1d" }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, ia: hayIA(), ...AI_INFO }));
 
@@ -27,10 +30,26 @@ app.post("/api/perfiles", async (req, res) => {
     res.status(400).json({ error: "Escribe tu alias y cuéntanos un poco más de ti (mínimo 20 caracteres)." });
     return;
   }
+  const modo: Modo = req.body?.modo === "hogar" ? "hogar" : "roomie";
+  const lugarTexto = String(req.body?.lugarTexto ?? "").trim().slice(0, 2000);
+  const fotos: string[] = Array.isArray(req.body?.fotos) ? req.body.fotos.slice(0, 4) : [];
+  if (modo === "hogar" && lugarTexto.length < 15 && fotos.length === 0) {
+    res.status(400).json({ error: "Cuéntanos cómo es tu lugar o sube una foto." });
+    return;
+  }
   try {
-    const ia = await extraerPerfil(alias, texto);
+    const [ia, lugarIA] = await Promise.all([
+      extraerPerfil(alias, `${texto}
+(Está en ${modo === "hogar" ? "Modo Hogar: ya tiene el lugar y busca con quién compartirlo" : "Modo Roomie: busca lugar"}.)`),
+      modo === "hogar" ? extraerLugar(lugarTexto || "(ver foto)", fotos[0] ?? null) : Promise.resolve(null),
+    ]);
     const perfil: Perfil = { ...ia, id: randomUUID(), alias, contacto, texto, createdAt: new Date().toISOString(), demo: false };
+    if (modo === "hogar") {
+      perfil.rol = "tengo_lugar";
+      perfil.precioCuarto = lugarIA?.precio ?? perfil.precioCuarto;
+    } else if (perfil.rol === "tengo_lugar") perfil.rol = "busco_lugar";
     agregarPerfil(perfil);
+    if (lugarIA) publicarLugar(perfil.id, { ...lugarIA, zona: lugarIA.zona ?? perfil.zona }, guardarFotos(fotos));
     res.json(publico(perfil));
   } catch (err) {
     console.error(err);
@@ -91,6 +110,34 @@ app.get("/api/tablero", (_req, res) => {
     parejas: mejoresParejas(todos, 6).map(({ a, b, ...m }) => ({ a: publico(a), b: publico(b), ...m })),
   });
 });
+
+// ---------- Explorar (feed) y Match (swipe) ----------
+/**
+ * Modo Roomie: ve LUGARES publicados (con foto, precio, condiciones y lo que aporta quien vive ahí).
+ * Modo Hogar: ve PERSONAS que buscan lugar.
+ * Siempre ordenado por compatibilidad contigo; los incompatibles (filtros duros) no aparecen.
+ */
+app.get("/api/feed/:id", (req, res) => {
+  const yo = obtenerPerfil(req.params.id);
+  if (!yo) {
+    res.status(404).json({ error: "Perfil no encontrado" });
+    return;
+  }
+  const modo = modoDe(yo);
+  const candidatos = listarPerfiles().filter((p) => p.id !== yo.id && modoDe(p) !== modo);
+  const items = candidatos
+    .map((p) => {
+      const c = compatibilidad(yo, p);
+      const lugar = modo === "roomie" ? lugarDe(p.id) : undefined;
+      if (!c || (modo === "roomie" && !lugar)) return null;
+      return { persona: publico(p), lugar: lugar ?? null, ...c, miLike: like(yo.id, p.id) ?? null, mutuo: esMutuo(yo.id, p.id) };
+    })
+    .filter(Boolean)
+    .sort((x, y) => y!.total - x!.total);
+  res.json({ modo, items, totalLugares: listarLugares().length });
+});
+
+app.get("/api/perfiles/:id/lugar", (req, res) => res.json(lugarDe(req.params.id) ?? null));
 
 // ---------- Hogar: la plata de la casa sin peleas ----------
 

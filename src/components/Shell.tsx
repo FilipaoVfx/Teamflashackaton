@@ -1,11 +1,13 @@
-import { Download, Heart, Home, Moon, Sun } from "lucide-react";
+import { Compass, Download, Flame, Heart, Home, Moon, Sun, User } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Tema } from "../tema";
+
+export type Pestana = "explorar" | "match" | "hogar" | "perfil";
 
 interface Props {
   tema: Tema;
   onTema: (t: Tema) => void;
-  activo: "roomies" | "hogar";
+  activo: Pestana;
   children: ReactNode;
 }
 
@@ -22,6 +24,14 @@ export default function Shell({ tema, onTema, activo, children }: Props) {
     addEventListener("beforeinstallprompt", on);
     return () => removeEventListener("beforeinstallprompt", on);
   }, []);
+
+  const tab = (p: Pestana, href: string, icon: ReactNode, label: string) => (
+    <a href={href} className={activo === p ? "on" : ""} aria-current={activo === p ? "page" : undefined}>
+      {icon}
+      <span>{label}</span>
+    </a>
+  );
+
   return (
     <div className="app">
       <header className="appbar">
@@ -45,18 +55,18 @@ export default function Shell({ tema, onTema, activo, children }: Props) {
             </button>
           )}
           <button className="icon-btn" aria-label="Cambiar tema" onClick={() => onTema(tema === "aura" ? "noche" : "aura")}>
-          {tema === "aura" ? <Moon size={18} /> : <Sun size={18} />}
+            {tema === "aura" ? <Moon size={18} /> : <Sun size={18} />}
           </button>
+          <a className={`icon-btn ${activo === "perfil" ? "on" : ""}`} href="#/perfil" aria-label="Mi perfil">
+            <User size={18} />
+          </a>
         </div>
       </header>
       {children}
       <nav className="tabbar" aria-label="Navegación principal">
-        <a href="#/perfil" className={activo === "roomies" ? "on" : ""}>
-          <Heart size={18} /> Roomies
-        </a>
-        <a href={`#/hogar/${hogar}`} className={activo === "hogar" ? "on" : ""}>
-          <Home size={18} /> Hogar
-        </a>
+        {tab("explorar", "#/explorar", <Compass size={19} />, "Explorar")}
+        {tab("match", "#/match", <Flame size={19} />, "Match")}
+        {tab("hogar", `#/hogar/${hogar}`, <Home size={19} />, "Hogar")}
       </nav>
     </div>
   );

@@ -52,3 +52,7 @@ Reglas:
 export function extraerPerfil(alias: string, texto: string) {
   return extraer(PerfilIASchema, "perfil_roomie", SYSTEM, `Alias: ${alias}\nLo que cuenta:\n${texto}`);
 }
+
+export type Modo = "hogar" | "roomie";
+/** Modo Hogar: tiene el lugar y busca con quién compartirlo. Modo Roomie: busca lugar. */
+export const modoDe = (p: Pick<Perfil, "rol">): Modo => (p.rol === "tengo_lugar" ? "hogar" : "roomie");

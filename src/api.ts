@@ -1,8 +1,17 @@
 import type { Perfil } from "../server/perfil";
 import type { Match } from "../server/match";
 import type { Pacto } from "../server/pacto";
+import type { Lugar } from "../server/lugar";
 
-export type PerfilPublico = Omit<Perfil, "contacto" | "texto"> & { historial: { pagos: number; aTiempo: number; hogares: number } };
+export type PerfilPublico = Omit<Perfil, "contacto" | "texto"> & { modo: "hogar" | "roomie"; historial: { pagos: number; aTiempo: number; hogares: number } };
+export type { Lugar };
+export interface FeedItem extends Omit<Match, "otro"> {
+  persona: PerfilPublico;
+  lugar: Lugar | null;
+  miLike: boolean | null;
+  mutuo: boolean;
+}
+export const PERFIL_KEY = "roomies-perfil-id";
 export type MatchPublico = Omit<Match, "otro"> & {
   otro: PerfilPublico;
   miLike: boolean | null;
