@@ -8,8 +8,17 @@ export type { Lugar };
 export interface FeedItem extends Omit<Match, "otro"> {
   persona: PerfilPublico;
   lugar: Lugar | null;
+  /** Motivo por el que no pasa tus filtros (null si encaja). */
+  bloqueo: string | null;
+  /** Presupuesto − precio: positivo si sobra, negativo si falta. */
+  diferencia: number | null;
   miLike: boolean | null;
   mutuo: boolean;
+}
+export const MUDANZA = { ya: "Disponible ya", "1_mes": "En 1 mes", "3_meses": "En 3 meses", flexible: "Fecha flexible" } as const;
+export function haceDias(iso: string) {
+  const d = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 86400000));
+  return d === 0 ? "hoy" : d === 1 ? "ayer" : `hace ${d} días`;
 }
 export const PERFIL_KEY = "roomies-perfil-id";
 export type MatchPublico = Omit<Match, "otro"> & {

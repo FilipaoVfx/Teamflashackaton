@@ -38,6 +38,8 @@ export interface Perfil extends PerfilIA {
   texto: string;
   createdAt: string;
   demo: boolean;
+  /** Foto de perfil subida por la persona (opcional); si no hay, la app muestra un avatar ilustrado. */
+  foto?: string | null;
 }
 
 const SYSTEM = `Eres el asistente de Roomies Cartago (Valle del Cauca, Colombia). Una persona describe en lenguaje libre cómo vive y qué busca en un roomie.

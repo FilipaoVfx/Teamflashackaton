@@ -18,3 +18,7 @@ Fotos con licencia Creative Commons obtenidas vía Openverse (Flickr). Se usan s
 - `guadalupe-comedor.jpg`: «Sustainable Kitchen» por Jeremy Levine Design, BY 2.0 (https://creativecommons.org/licenses/by/2.0/). Fuente: https://www.flickr.com/photos/25186605@N04/3240119298
 - `galeria-cuarto.jpg`: «Expat Malaysia - Bedroom Mont Kiara condo, Kuala Lumpur, Malaysia» por Conny Sandland, BY 2.0 (https://creativecommons.org/licenses/by/2.0/). Fuente: https://www.flickr.com/photos/35470197@N08/3779938931
 - `galeria-cuarto-2.jpg`: «small bedroom» por viennapartment_english, BY 2.0 (https://creativecommons.org/licenses/by/2.0/). Fuente: https://www.flickr.com/photos/10882563@N05/3088437555
+- `sanjeronimo-cuarto.jpg`: «bright bedroom» por 顔なし, BY-SA 2.0 (https://creativecommons.org/licenses/by-sa/2.0/). Fuente: https://www.flickr.com/photos/55262442@N00/65516056
+- `sanjeronimo-cocina.jpg`: «Sands Apartments - Kitchen Sink and Cupboards» por arjunkamloops, BY 2.0 (https://creativecommons.org/licenses/by/2.0/). Fuente: https://www.flickr.com/photos/41894178767@N01/5414636492
+- `bolivar-cuarto.jpg`: «Bedroom plant» por N1NJ4, BY 2.0 (https://creativecommons.org/licenses/by/2.0/). Fuente: https://www.flickr.com/photos/61343210@N00/5487618766
+- `alameda-sala.jpg`: «Our old apartment! It was nice knowing you.» por longlostcousin, BY 2.0 (https://creativecommons.org/licenses/by/2.0/). Fuente: https://www.flickr.com/photos/67469019@N00/3156631237

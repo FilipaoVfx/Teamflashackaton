@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { FileSignature, Home, LogOut, MessageCircle } from "lucide-react";
-import { api, HORARIO, PERFIL_KEY, ROL, pesos, type Lugar, type MatchPublico, type PerfilPublico } from "../api";
-import { iniciales } from "../components/MatchCard";
+import { FileSignature, Home, LogOut } from "lucide-react";
+import { api, HORARIO, PERFIL_KEY, ROL, pesos, type FeedItem, type Lugar, type PerfilPublico } from "../api";
+import { Persona } from "../components/Tarjetas";
 import PactoView from "../components/PactoView";
 import Bienvenida from "./Bienvenida";
 
@@ -9,16 +9,18 @@ import Bienvenida from "./Bienvenida";
 export default function Perfil() {
   const [id] = useState(() => localStorage.getItem(PERFIL_KEY));
   const [yo, setYo] = useState<PerfilPublico | null>(null);
-  const [matches, setMatches] = useState<MatchPublico[]>([]);
+  const [matches, setMatches] = useState<FeedItem[]>([]);
+  const [pendientes, setPendientes] = useState<FeedItem[]>([]);
   const [lugar, setLugar] = useState<Lugar | null>(null);
   const [pactoCon, setPactoCon] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
-    api<{ yo: PerfilPublico; matches: MatchPublico[] }>(`/api/perfiles/${id}/matches`)
+    api<{ yo: PerfilPublico; items: FeedItem[] }>(`/api/feed/${id}`)
       .then((r) => {
         setYo(r.yo);
-        setMatches(r.matches.filter((m) => m.mutuo));
+        setMatches(r.items.filter((m) => m.mutuo));
+        setPendientes(r.items.filter((m) => m.miLike && !m.mutuo));
       })
       .catch(() => localStorage.removeItem(PERFIL_KEY));
     api<Lugar | null>(`/api/perfiles/${id}/lugar`).then(setLugar);
@@ -38,7 +40,9 @@ export default function Perfil() {
     <div className="stack">
       <section className="card yo">
         <div className="yo-head">
-          <div className="avatar">{iniciales(yo.alias)}</div>
+          <div className="avatar persona-av">
+            <Persona p={yo} size={52} />
+          </div>
           <div>
             <span className="eyebrow">{yo.modo === "hogar" ? "Modo Hogar" : "Modo Roomie"}</span>
             <h2>{yo.alias}</h2>
@@ -97,31 +101,50 @@ export default function Perfil() {
       </div>
       {matches.length === 0 && <p className="muted">Aún no tienes matches. Ve a Explorar o a Match.</p>}
       {matches.map((m) => (
-        <section key={m.otro.id} className="card">
+        <section key={m.persona.id} className="card">
           <div className="match-top">
-            <div className="avatar sm">{iniciales(m.otro.alias)}</div>
+            <div className="avatar sm persona-av">
+              <Persona p={m.persona} size={42} />
+            </div>
             <div className="who">
-              <h3>{m.otro.alias}</h3>
+              <h3>{m.persona.alias}</h3>
               <p className="muted small" style={{ margin: 0 }}>
                 {m.total}% compatibles
               </p>
             </div>
           </div>
           <div className="acciones">
-            <button onClick={() => crearHogar(m.otro.id)}>
+            <button onClick={() => crearHogar(m.persona.id)}>
               <Home size={18} /> Crear hogar
             </button>
-            {m.contacto && (
-              <a className="btn ghost" href={`https://wa.me/57${m.contacto.replace(/^\+?57/, "")}`} target="_blank" rel="noreferrer">
-                <MessageCircle size={18} /> WhatsApp
-              </a>
-            )}
           </div>
-          <button className="link" onClick={() => setPactoCon(m.otro.id)}>
+          <button className="link" onClick={() => setPactoCon(m.persona.id)}>
             <FileSignature size={15} /> Ver pacto de convivencia sugerido
           </button>
         </section>
       ))}
+
+      {pendientes.length > 0 && (
+        <>
+          <div className="section-title">
+            <h2>Esperando respuesta</h2>
+            <span className="muted small num">{pendientes.length}</span>
+          </div>
+          {pendientes.map((m) => (
+            <section key={m.persona.id} className="card match-top">
+              <div className="avatar sm persona-av">
+                <Persona p={m.persona} size={42} />
+              </div>
+              <div className="who">
+                <h3>{m.persona.alias}</h3>
+                <p className="muted small" style={{ margin: 0 }}>
+                  Le interesaste · {m.total}% compatibles
+                </p>
+              </div>
+            </section>
+          ))}
+        </>
+      )}
 
       <button
         className="link"

@@ -6,7 +6,7 @@ import OpenAI from "openai";
 import { AI_INFO, hayIA } from "./ai.js";
 import { extraerPerfil, modoDe, type Modo, type Perfil } from "./perfil.js";
 import { agregarPerfil, esMutuo, like, listarPerfiles, obtenerPerfil, registrarLike, reiniciar, totalMutuos } from "./store.js";
-import { compatibilidad, matchesDe, mejoresParejas } from "./match.js";
+import { filtroDuro, matchesDe, mejoresParejas, puntuar } from "./match.js";
 import { extraerLugar, guardarFotos, listarLugares, lugarDe, publicarLugar, UPLOADS } from "./lugar.js";
 import { generarPacto } from "./pacto.js";
 import { agregarGasto, crearHogar, dividir, estadoHogar, historialDe, hogaresDe, obtenerHogar, registrarPago } from "./hogar.js";
@@ -48,6 +48,8 @@ app.post("/api/perfiles", async (req, res) => {
       perfil.rol = "tengo_lugar";
       perfil.precioCuarto = lugarIA?.precio ?? perfil.precioCuarto;
     } else if (perfil.rol === "tengo_lugar") perfil.rol = "busco_lugar";
+    const fotoPerfil = typeof req.body?.fotoPerfil === "string" ? guardarFotos([req.body.fotoPerfil])[0] : undefined;
+    if (fotoPerfil) perfil.foto = fotoPerfil;
     agregarPerfil(perfil);
     if (lugarIA) publicarLugar(perfil.id, { ...lugarIA, zona: lugarIA.zona ?? perfil.zona }, guardarFotos(fotos));
     res.json(publico(perfil));
@@ -124,17 +126,27 @@ app.get("/api/feed/:id", (req, res) => {
     return;
   }
   const modo = modoDe(yo);
-  const candidatos = listarPerfiles().filter((p) => p.id !== yo.id && modoDe(p) !== modo);
-  const items = candidatos
+  const items = listarPerfiles()
+    .filter((p) => p.id !== yo.id && modoDe(p) !== modo)
     .map((p) => {
-      const c = compatibilidad(yo, p);
       const lugar = modo === "roomie" ? lugarDe(p.id) : undefined;
-      if (!c || (modo === "roomie" && !lugar)) return null;
-      return { persona: publico(p), lugar: lugar ?? null, ...c, miLike: like(yo.id, p.id) ?? null, mutuo: esMutuo(yo.id, p.id) };
+      if (modo === "roomie" && !lugar) return null;
+      const precio = lugar?.precio ?? yo.precioCuarto;
+      const presupuesto = modo === "roomie" ? yo.presupuestoMax : p.presupuestoMax;
+      return {
+        persona: publico(p),
+        lugar: lugar ?? null,
+        ...puntuar(yo, p),
+        // Nunca dejamos el feed vacío: lo que no pasa un filtro duro se muestra aparte, con el motivo.
+        bloqueo: filtroDuro(yo, p),
+        diferencia: precio && presupuesto ? presupuesto - precio : null, // >0: le sobra; <0: le falta
+        miLike: like(yo.id, p.id) ?? null,
+        mutuo: esMutuo(yo.id, p.id),
+      };
     })
-    .filter(Boolean)
-    .sort((x, y) => y!.total - x!.total);
-  res.json({ modo, items, totalLugares: listarLugares().length });
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort((x, y) => Number(!!x.bloqueo) - Number(!!y.bloqueo) || y.total - x.total);
+  res.json({ modo, items, yo: publico(yo) });
 });
 
 app.get("/api/perfiles/:id/lugar", (req, res) => res.json(lugarDe(req.params.id) ?? null));

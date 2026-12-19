@@ -23,6 +23,7 @@ export default function Bienvenida() {
   const [lugarTexto, setLugarTexto] = useState("");
   const [fotos, setFotos] = useState<string[]>([]);
   const [contacto, setContacto] = useState("");
+  const [fotoPerfil, setFotoPerfil] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
@@ -62,7 +63,7 @@ export default function Bienvenida() {
     setCargando(true);
     setError("");
     try {
-      const p = await api<PerfilPublico>("/api/perfiles", { alias, texto, contacto, modo, lugarTexto, fotos });
+      const p = await api<PerfilPublico>("/api/perfiles", { alias, texto, contacto, modo, lugarTexto, fotos, fotoPerfil });
       localStorage.setItem(PERFIL_KEY, p.id);
       location.hash = "#/explorar";
       location.reload();
@@ -128,6 +129,13 @@ export default function Bienvenida() {
         </>
       )}
 
+      <div className="perfil-foto-row">
+        <label className="foto-perfil" aria-label="Foto de perfil (opcional)">
+          {fotoPerfil ? <img src={fotoPerfil} alt="" /> : <Camera size={22} />}
+          <input type="file" accept="image/*" capture="user" onChange={async (e) => e.target.files?.[0] && setFotoPerfil(await reducir(e.target.files[0], 600))} />
+        </label>
+        <span className="muted small">Tu foto (opcional). Si no subes una, te creamos un avatar ilustrado.</span>
+      </div>
       <label className="field">
         Tu alias
         <input placeholder="Ej. La madrugadora" value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} />

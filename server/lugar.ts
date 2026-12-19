@@ -113,6 +113,42 @@ const SEMILLA: Lugar[] = [
     aporta: ["bicicleta para préstamo", "herramientas"],
     descripcion: "Casa sencilla a una cuadra de la Galería. Lo más barato del sector, ideal si trabajas temprano en el centro.",
   },
+  {
+    id: "lugar-9", perfilId: "demo-17", demo: true, createdAt: "2026-12-18T19:00:00Z",
+    fotos: ["/demo-lugares/sanjeronimo-cuarto.jpg", "/demo-lugares/sanjeronimo-cocina.jpg"],
+    titulo: "Cuarto fresco con cocina de chef en San Jerónimo", tipo: "habitacion", precio: 480000, serviciosIncluidos: true, zona: "San Jerónimo",
+    condiciones: ["amoblado", "cortinas blackout", "cocina equipada", "wifi", "servicios incluidos"],
+    reglas: ["la cocina se deja limpia", "no fumar", "mascotas sí"],
+    aporta: ["ollas y utensilios de chef", "almuerzo los lunes", "nevera grande"],
+    descripcion: "Casa amplia y fresca. Trabajo de noche en un restaurante, así que de día hay silencio y los lunes cocino para la casa.",
+  },
+  {
+    id: "lugar-10", perfilId: "demo-18", demo: true, createdAt: "2026-12-19T08:00:00Z",
+    fotos: ["/demo-lugares/bolivar-cuarto.jpg", "/demo-lugares/centro-sala.jpg"],
+    titulo: "Casa pequeña con patio para compartir entre mujeres", tipo: "casa_compartida", precio: 330000, serviciosIncluidos: false, zona: "Bolívar",
+    condiciones: ["patio", "plantas", "ventilador", "lavadora", "cerca a la Galería"],
+    reglas: ["solo mujeres", "mascotas sí", "visitas hasta las 10 p. m."],
+    aporta: ["perrita muy tranquila", "lavadora", "plantas"],
+    descripcion: "Casa pequeña con patio y muchas plantas. Busco compañera para dividir gastos y cuidarnos entre las dos.",
+  },
+  {
+    id: "lugar-11", perfilId: "demo-19", demo: true, createdAt: "2026-12-19T09:30:00Z",
+    fotos: ["/demo-lugares/alameda-sala.jpg", "/demo-lugares/guadalupe-cuarto.jpg"],
+    titulo: "Apartamento amplio con wifi rápido en Alameda", tipo: "apartamento_compartido", precio: 450000, serviciosIncluidos: false, zona: "Alameda",
+    condiciones: ["wifi 500 Mb", "aire acondicionado", "sala amplia", "escritorio", "parqueadero"],
+    reglas: ["silencio de 8 a. m. a 5 p. m.", "no fumar", "mascotas sí"],
+    aporta: ["sala amoblada", "impresora", "café de especialidad"],
+    descripcion: "Trabajo desde casa y busco a alguien que también valore la calma de día. Ideal para quien estudia o trabaja remoto.",
+  },
+  {
+    id: "lugar-12", perfilId: "demo-20", demo: true, createdAt: "2026-12-19T10:00:00Z",
+    fotos: ["/demo-lugares/rosario-cuarto-2.jpg", "/demo-lugares/esperanza-cocina.jpg"],
+    titulo: "Cuarto silencioso con baño propio en San Jerónimo", tipo: "habitacion_bano_propio", precio: 380000, serviciosIncluidos: true, zona: "San Jerónimo",
+    condiciones: ["baño propio", "ventilador", "closet", "servicios incluidos", "wifi"],
+    reglas: ["no mascotas", "no fumar", "visitas avisando"],
+    aporta: ["casa impecable", "silencio para descansar", "estudio compartido"],
+    descripcion: "Casa muy limpia y silenciosa. Madrugo para el laboratorio; busco a alguien ordenado y tranquilo.",
+  },
 ];
 
 let lugares: Lugar[] = (() => {

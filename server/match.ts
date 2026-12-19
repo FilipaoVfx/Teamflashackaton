@@ -24,15 +24,15 @@ const norm = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .trim();
 
-function filtroDuro(a: Perfil, b: Perfil): string | null {
-  if (a.rol === "tengo_lugar" && b.rol === "tengo_lugar") return "ambos ofrecen habitación";
+export function filtroDuro(a: Perfil, b: Perfil): string | null {
+  if (a.rol === "tengo_lugar" && b.rol === "tengo_lugar") return "Los dos ofrecen habitación";
   const generoOk = (x: Perfil, y: Perfil) => x.prefiereGenero === "indiferente" || x.prefiereGenero === y.genero;
-  if (!generoOk(a, b) || !generoOk(b, a)) return "preferencia de género";
-  if ((a.fuma && !b.aceptaFumador) || (b.fuma && !a.aceptaFumador)) return "fumar";
-  if ((a.tieneMascota && !b.aceptaMascotas) || (b.tieneMascota && !a.aceptaMascotas)) return "mascotas";
+  if (!generoOk(a, b) || !generoOk(b, a)) return "No coincide la preferencia de con quién vivir";
+  if ((a.fuma && !b.aceptaFumador) || (b.fuma && !a.aceptaFumador)) return "Uno fuma y el otro no acepta humo";
+  if ((a.tieneMascota && !b.aceptaMascotas) || (b.tieneMascota && !a.aceptaMascotas)) return "Hay mascota y la otra persona no las acepta";
   const precioCabe = (host: Perfil, inquilino: Perfil) =>
     host.rol !== "tengo_lugar" || !host.precioCuarto || !inquilino.presupuestoMax || inquilino.presupuestoMax >= host.precioCuarto * 0.9;
-  if (!precioCabe(a, b) || !precioCabe(b, a)) return "presupuesto";
+  if (!precioCabe(a, b) || !precioCabe(b, a)) return "El precio supera el presupuesto";
   return null;
 }
 
@@ -40,8 +40,13 @@ const cercania = (x: number, y: number) => 1 - Math.abs(x - y) / 4; // escalas 1
 
 const NOMBRE_HORARIO = { madrugador: "madrugan", nocturno: "son nocturnos", variable: "tienen horario variable" } as const;
 
+/** Compatibilidad respetando los filtros duros (null si alguno falla). */
 export function compatibilidad(a: Perfil, b: Perfil): Omit<Match, "otro"> | null {
-  if (filtroDuro(a, b)) return null;
+  return filtroDuro(a, b) ? null : puntuar(a, b);
+}
+
+/** Puntaje de convivencia y afinidad, sin aplicar filtros duros. */
+export function puntuar(a: Perfil, b: Perfil): Omit<Match, "otro"> {
   const razones: string[] = [];
   const alertas: string[] = [];
   let conv = 0;

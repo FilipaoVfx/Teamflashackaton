@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Heart, Loader2 } from "lucide-react";
-import { api, PERFIL_KEY, type FeedItem } from "../api";
+import { Heart, Loader2, SlidersHorizontal } from "lucide-react";
+import { api, PERFIL_KEY, type FeedItem, type PerfilPublico } from "../api";
 import { Detalle, Portada } from "../components/Tarjetas";
 import Bienvenida from "./Bienvenida";
 import MatchOverlay from "../components/MatchOverlay";
@@ -8,21 +8,45 @@ import MatchOverlay from "../components/MatchOverlay";
 interface Feed {
   modo: "hogar" | "roomie";
   items: FeedItem[];
+  yo: PerfilPublico;
+}
+interface Filtro {
+  id: string;
+  label: string;
+  fn: (i: FeedItem) => boolean;
 }
 
-const FILTROS_LUGAR = [
-  { id: "todos", label: "Todos", fn: () => true },
-  { id: "400", label: "≤ $400.000", fn: (i: FeedItem) => (i.lugar?.precio ?? 0) <= 400000 },
-  { id: "bano", label: "Baño propio", fn: (i: FeedItem) => i.lugar?.tipo === "habitacion_bano_propio" || !!i.lugar?.condiciones.some((c) => /baño propio/i.test(c)) },
-  { id: "serv", label: "Servicios incluidos", fn: (i: FeedItem) => !!i.lugar?.serviciosIncluidos },
-  { id: "aire", label: "Aire / ventilador", fn: (i: FeedItem) => !!i.lugar?.condiciones.some((c) => /aire|ventilador/i.test(c)) },
-];
+const tiene = (i: FeedItem, re: RegExp) => !!i.lugar?.condiciones.some((c) => re.test(c));
 
-/** Feed principal: lugares (Modo Roomie) o personas que buscan (Modo Hogar), ordenados por compatibilidad. */
+function filtrosPara(feed: Feed): Filtro[] {
+  if (feed.modo === "roomie") {
+    const base: Filtro[] = [
+      { id: "presu", label: "En mi presupuesto", fn: (i) => i.diferencia === null || i.diferencia >= 0 },
+      { id: "bano", label: "Baño propio", fn: (i) => i.lugar?.tipo === "habitacion_bano_propio" || tiene(i, /baño propio/i) },
+      { id: "serv", label: "Servicios incluidos", fn: (i) => !!i.lugar?.serviciosIncluidos },
+      { id: "aire", label: "Aire o ventilador", fn: (i) => tiene(i, /aire|ventilador/i) },
+      { id: "amob", label: "Amoblado", fn: (i) => tiene(i, /amoblad/i) },
+      { id: "masc", label: "Aceptan mascotas", fn: (i) => i.persona.aceptaMascotas },
+      { id: "ya", label: "Disponible ya", fn: (i) => i.persona.mudanza === "ya" },
+    ];
+    const zonas = [...new Set(feed.items.map((i) => i.lugar?.zona).filter(Boolean) as string[])];
+    return [...base, ...zonas.map((z) => ({ id: `z-${z}`, label: z, fn: (i: FeedItem) => i.lugar?.zona === z }))];
+  }
+  return [
+    { id: "paga", label: "Puede pagar mi cuarto", fn: (i) => i.diferencia === null || i.diferencia >= 0 },
+    { id: "est", label: "Estudiantes", fn: (i) => i.persona.ocupacion === "estudiante" || i.persona.ocupacion === "ambos" },
+    { id: "trab", label: "Trabajan", fn: (i) => i.persona.ocupacion === "trabaja" || i.persona.ocupacion === "ambos" },
+    { id: "nofuma", label: "No fuman", fn: (i) => !i.persona.fuma },
+    { id: "ya", label: "Se mudan ya", fn: (i) => i.persona.mudanza === "ya" },
+    { id: "orden", label: "Muy ordenados", fn: (i) => i.persona.aseo >= 4 },
+  ];
+}
+
+/** Feed principal: lugares (Modo Roomie) o personas que buscan (Modo Hogar). Nunca queda vacío. */
 export default function Explorar() {
   const [id] = useState(() => localStorage.getItem(PERFIL_KEY));
   const [feed, setFeed] = useState<Feed | null>(null);
-  const [filtro, setFiltro] = useState("todos");
+  const [filtro, setFiltro] = useState<string | null>(null);
   const [match, setMatch] = useState<FeedItem | null>(null);
 
   const cargar = () => id && api<Feed>(`/api/feed/${id}`).then(setFeed).catch(() => localStorage.removeItem(PERFIL_KEY));
@@ -31,10 +55,12 @@ export default function Explorar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const items = useMemo(() => {
-    const f = FILTROS_LUGAR.find((x) => x.id === filtro)!;
-    return (feed?.items ?? []).filter((i) => feed?.modo !== "roomie" || f.fn(i));
-  }, [feed, filtro]);
+  // Solo se muestran filtros que tienen al menos un resultado, con su conteo.
+  const filtros = useMemo(() => (feed ? filtrosPara(feed).map((f) => ({ ...f, n: feed.items.filter(f.fn).length })).filter((f) => f.n > 0) : []), [feed]);
+  const activo = filtros.find((f) => f.id === filtro) ?? null;
+  const visibles = useMemo(() => (feed?.items ?? []).filter((i) => !activo || activo.fn(i)), [feed, activo]);
+  const encajan = visibles.filter((i) => !i.bloqueo);
+  const otros = visibles.filter((i) => i.bloqueo);
 
   if (!id) return <Bienvenida />;
   if (!feed)
@@ -50,45 +76,58 @@ export default function Explorar() {
     cargar();
   }
 
+  const tarjeta = (i: FeedItem) => (
+    <article key={i.persona.id} className={`post ${i.bloqueo ? "apagada" : ""}`}>
+      <Portada item={i} alto="56vh" />
+      <Detalle item={i} perspectiva={feed.modo} />
+      <div className="acciones">
+        {i.mutuo ? (
+          <a className="btn" href="#/perfil">
+            Es un match · ver
+          </a>
+        ) : i.miLike ? (
+          <button className="ghost" disabled>
+            Esperando respuesta…
+          </button>
+        ) : (
+          <button onClick={() => meInteresa(i)}>
+            <Heart size={18} /> Me interesa
+          </button>
+        )}
+      </div>
+    </article>
+  );
+
   return (
     <div className="stack">
       <section className="hero" style={{ paddingBottom: 0 }}>
         <span className="eyebrow">{feed.modo === "roomie" ? "Modo Roomie · lugares para ti" : "Modo Hogar · roomies para tu lugar"}</span>
         <h1>{feed.modo === "roomie" ? "Lugares que encajan contigo" : "Quién encaja en tu casa"}</h1>
+        <p className="small">
+          {encajan.length} {encajan.length === 1 ? "encaja" : "encajan"} con tu perfil
+          {otros.length ? ` · ${otros.length} más para explorar` : ""}
+        </p>
       </section>
 
-      {feed.modo === "roomie" && (
-        <div className="filtros" role="tablist" aria-label="Filtros">
-          {FILTROS_LUGAR.map((f) => (
-            <button key={f.id} role="tab" aria-selected={filtro === f.id} className={filtro === f.id ? "on" : ""} onClick={() => setFiltro(f.id)}>
-              {f.label}
-            </button>
-          ))}
+      <div className="filtros" role="tablist" aria-label="Filtros">
+        <button role="tab" aria-selected={!activo} className={!activo ? "on" : ""} onClick={() => setFiltro(null)}>
+          <SlidersHorizontal size={15} /> Todos <span className="n">{feed.items.length}</span>
+        </button>
+        {filtros.map((f) => (
+          <button key={f.id} role="tab" aria-selected={activo?.id === f.id} className={activo?.id === f.id ? "on" : ""} onClick={() => setFiltro(f.id)}>
+            {f.label} <span className="n">{f.n}</span>
+          </button>
+        ))}
+      </div>
+
+      {encajan.map(tarjeta)}
+      {otros.length > 0 && (
+        <div className="section-title">
+          <h2>También podrían interesarte</h2>
+          <span className="muted small">no pasan alguno de tus filtros</span>
         </div>
       )}
-
-      {items.length === 0 && <p className="muted">Nada con ese filtro por ahora.</p>}
-      {items.map((i) => (
-        <article key={i.persona.id} className="post">
-          <Portada item={i} alto="58vh" />
-          <Detalle item={i} />
-          <div className="acciones">
-            {i.mutuo ? (
-              <a className="btn" href="#/perfil">
-                Es un match · ver
-              </a>
-            ) : i.miLike ? (
-              <button className="ghost" disabled>
-                Esperando respuesta…
-              </button>
-            ) : (
-              <button onClick={() => meInteresa(i)}>
-                <Heart size={18} /> Me interesa
-              </button>
-            )}
-          </div>
-        </article>
-      ))}
+      {otros.map(tarjeta)}
       {match && <MatchOverlay item={match} miId={id} onClose={() => setMatch(null)} />}
     </div>
   );

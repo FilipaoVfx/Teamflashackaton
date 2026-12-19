@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FileSignature, Home, PartyPopper } from "lucide-react";
 import { api, type FeedItem } from "../api";
-import { iniciales } from "./MatchCard";
+import { Persona } from "./Tarjetas";
 import PactoView from "./PactoView";
 
 /** "¡Es un match!": el siguiente paso principal es crear el hogar; el pacto queda como opción secundaria. */
@@ -26,7 +26,9 @@ export default function MatchOverlay({ item, miId, onClose }: { item: FeedItem; 
             <p className="muted">Ambos dijeron que sí. {item.total}% compatibles.</p>
             <div className="dos-avatares">
               <div className="avatar">Tú</div>
-              <div className="avatar">{iniciales(item.persona.alias)}</div>
+              <div className="avatar persona-av">
+                <Persona p={item.persona} size={76} />
+              </div>
             </div>
             <button className="block" onClick={crearHogar}>
               <Home size={18} /> Crear nuestro hogar
