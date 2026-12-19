@@ -74,3 +74,22 @@ button.link { background: none; color: #2563eb; padding: 0; font-weight: 500; }
   .pacto { position: absolute; inset: 0; border: none; }
   .pacto button { display: none; }
 }
+
+/* Hogar */
+.saldos { display: flex; gap: 0.5rem; }
+.saldo { flex: 1; background: #fff; border-radius: 10px; padding: 0.6rem; display: flex; flex-direction: column; }
+.saldo.pos span { color: #166534; }
+.saldo.neg span { color: #b91c1c; }
+.trans { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.photo { display: flex; align-items: center; justify-content: center; min-height: 90px; border: 2px dashed #c4b5fd; border-radius: 12px; background: #faf5ff; cursor: pointer; text-align: center; padding: 0.75rem; color: #5b21b6; font-weight: 600; }
+.photo input { display: none; }
+.big { font-size: 1.8rem; font-weight: 800; margin: 0.2rem 0; }
+.alerta-recargo { background: #fff7ed; border: 1px solid #fdba74; border-radius: 10px; padding: 0.6rem; margin: 0.5rem 0; font-size: 0.88rem; }
+.alerta-recargo p { margin: 0.3rem 0; }
+.ok { color: #166534; }
+.linea { display: flex; justify-content: space-between; gap: 0.5rem; background: #fff; border-radius: 10px; padding: 0.55rem 0.7rem; font-size: 0.9rem; }
+.linea.pago { background: #f0fdf4; }
+.manual { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }
+select { font: inherit; padding: 0.3rem; border-radius: 6px; border: 1px solid #d1d5db; }
+.historial { font-size: 0.82rem; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 0.2rem 0.45rem; display: inline-block; margin: 0.2rem 0; }
+.hogar-link { margin-top: 0.5rem; }

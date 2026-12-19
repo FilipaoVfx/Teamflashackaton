@@ -22,12 +22,14 @@ export default function Perfil() {
   const [yo, setYo] = useState<PerfilPublico | null>(null);
   const [matches, setMatches] = useState<MatchPublico[]>([]);
   const [pactoCon, setPactoCon] = useState<string | null>(null);
+  const [hogares, setHogares] = useState<{ id: string; nombre: string }[]>([]);
 
   const cargarMatches = async (pid: string) => {
     try {
       const r = await api<{ yo: PerfilPublico; matches: MatchPublico[] }>(`/api/perfiles/${pid}/matches`);
       setYo(r.yo);
       setMatches(r.matches);
+      setHogares(await api(`/api/perfiles/${pid}/hogares`));
     } catch {
       localStorage.removeItem(KEY);
       setId(null);
@@ -55,6 +57,11 @@ export default function Perfil() {
   async function votar(otro: string, valor: boolean) {
     await api("/api/likes", { de: id, a: otro, valor });
     if (id) cargarMatches(id);
+  }
+
+  async function crearHogar(otro: string) {
+    const h = await api<{ id: string }>("/api/hogares", { miembros: [id, otro] });
+    location.hash = `#/hogar/${h.id}`;
   }
 
   if (pactoCon && id) return <div className="mobile"><PactoView a={id} b={pactoCon} onClose={() => setPactoCon(null)} /></div>;
@@ -103,6 +110,11 @@ export default function Perfil() {
             </span>
           ))}
         </div>
+        {hogares.map((h) => (
+          <a key={h.id} className="btn hogar-link" href={`#/hogar/${h.id}`}>
+            🏠 {h.nombre}
+          </a>
+        ))}
         {yo.faltantes.length > 0 && <p className="muted small">Para afinar tus matches cuéntanos también: {yo.faltantes.join(", ")}.</p>}
       </div>
 
@@ -119,6 +131,9 @@ export default function Perfil() {
                 </a>
               )}
               <button onClick={() => setPactoCon(m.otro.id)}>Ver pacto de convivencia</button>
+              <button className="ghost" onClick={() => crearHogar(m.otro.id)}>
+                🏠 Crear nuestro hogar
+              </button>
             </div>
           ) : m.miLike === true ? (
             <p className="muted small">Esperando que {m.otro.alias} también acepte…</p>

@@ -31,6 +31,11 @@ export default function MatchCard({ otro, total, convivencia, afinidad, razones,
         </div>
       </div>
       <p className="resumen">{otro.resumen}</p>
+      {otro.historial.pagos > 0 && (
+        <p className="historial">
+          ⭐ Historial de convivencia: {otro.historial.aTiempo} de {otro.historial.pagos} pagos a tiempo
+        </p>
+      )}
       <ul className="razones">
         {razones.map((r) => (
           <li key={r}>✓ {r}</li>

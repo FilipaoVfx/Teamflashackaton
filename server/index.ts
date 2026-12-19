@@ -8,12 +8,14 @@ import { extraerPerfil, type Perfil } from "./perfil.js";
 import { agregarPerfil, esMutuo, like, listarPerfiles, obtenerPerfil, registrarLike, reiniciar, totalMutuos } from "./store.js";
 import { matchesDe, mejoresParejas } from "./match.js";
 import { generarPacto } from "./pacto.js";
+import { agregarGasto, crearHogar, dividir, estadoHogar, historialDe, hogaresDe, obtenerHogar, registrarPago } from "./hogar.js";
+import { estimarRecargo, leerFactura } from "./factura.js";
 
 const app = express();
-app.use(express.json({ limit: "200kb" }));
+app.use(express.json({ limit: "8mb" }));
 
 /** Vista pública de un perfil: nunca incluye el contacto ni el texto original. */
-const publico = ({ contacto: _c, texto: _t, ...p }: Perfil) => p;
+const publico = ({ contacto: _c, texto: _t, ...p }: Perfil) => ({ ...p, historial: historialDe(p.id) });
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, ia: hayIA(), ...AI_INFO }));
 
@@ -88,6 +90,74 @@ app.get("/api/tablero", (_req, res) => {
     recientes: todos.slice(-8).reverse().map(publico),
     parejas: mejoresParejas(todos, 6).map(({ a, b, ...m }) => ({ a: publico(a), b: publico(b), ...m })),
   });
+});
+
+// ---------- Hogar: la plata de la casa sin peleas ----------
+
+app.post("/api/hogares", (req, res) => {
+  const miembros: string[] = Array.isArray(req.body?.miembros) ? req.body.miembros : [];
+  if (miembros.length < 2 || miembros.some((m) => !obtenerPerfil(m))) {
+    res.status(400).json({ error: "Se necesitan al menos 2 perfiles válidos" });
+    return;
+  }
+  const nombre = String(req.body?.nombre || `Casa de ${miembros.map((m) => obtenerPerfil(m)!.alias.split(" ")[0]).join(" y ")}`).slice(0, 60);
+  res.json(crearHogar(miembros, nombre));
+});
+
+app.get("/api/perfiles/:id/hogares", (req, res) => res.json(hogaresDe(req.params.id)));
+
+app.get("/api/hogares/:id", (req, res) => {
+  const h = obtenerHogar(req.params.id);
+  if (!h) {
+    res.status(404).json({ error: "Hogar no encontrado" });
+    return;
+  }
+  res.json({ ...h, miembrosInfo: h.miembros.map((m) => obtenerPerfil(m)).filter(Boolean).map((p) => publico(p!)), ...estadoHogar(h) });
+});
+
+app.post("/api/hogares/:id/factura", async (req, res) => {
+  const h = obtenerHogar(req.params.id);
+  const foto = String(req.body?.foto ?? "");
+  if (!h || !/^data:image\/(jpeg|png|webp);base64,/.test(foto)) {
+    res.status(400).json({ error: "Falta la foto del recibo" });
+    return;
+  }
+  try {
+    const factura = await leerFactura(foto);
+    if (!factura.esFactura) {
+      res.status(422).json({ error: "Eso no parece un recibo. Intenta con otra foto." });
+      return;
+    }
+    const recargo = estimarRecargo(factura);
+    res.json({ factura, recargo, partes: dividir(h, factura.monto) });
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: "No pudimos leer el recibo, intenta con una foto más nítida." });
+  }
+});
+
+app.post("/api/hogares/:id/gastos", (req, res) => {
+  const h = obtenerHogar(req.params.id);
+  const { concepto, categoria = "otro", monto, pagadoPor, fechaLimite = null, recargo = null } = req.body ?? {};
+  if (!h || !concepto || !Number.isFinite(monto) || monto <= 0 || !h.miembros.includes(pagadoPor)) {
+    res.status(400).json({ error: "Datos del gasto inválidos" });
+    return;
+  }
+  if (recargo && recargo.loAsume !== "todos" && !h.miembros.includes(recargo.loAsume)) {
+    res.status(400).json({ error: "Quien asume el recargo no es del hogar" });
+    return;
+  }
+  res.json(agregarGasto(h, { concepto: String(concepto).slice(0, 80), categoria, monto: Math.round(monto), pagadoPor, fechaLimite, recargo }));
+});
+
+app.post("/api/hogares/:id/pagos", (req, res) => {
+  const h = obtenerHogar(req.params.id);
+  const { de, a, monto } = req.body ?? {};
+  if (!h || !h.miembros.includes(de) || !h.miembros.includes(a) || de === a || !Number.isFinite(monto) || monto <= 0) {
+    res.status(400).json({ error: "Datos del pago inválidos" });
+    return;
+  }
+  res.json(registrarPago(h, de, a, Math.round(monto)));
 });
 
 // Reinicio para la demo (solo desde el propio equipo).

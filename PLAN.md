@@ -167,7 +167,28 @@ Perfil {
 - **Confianza local en vez de anuncios abiertos:** comunidad cerrada (por ejemplo, estudiantes de una institución), contacto solo con doble aceptación y sin pagos dentro de la app. Ataca el patrón 3.
 - **Nicho Cartago:** densidad en una sola ciudad y una sola comunidad, contra el patrón 2.
 
-## 11. Registro de decisiones
+## 11. Expansión: la plata de la casa sin peleas (pagos en conjunto)
+
+Ideas tomadas (solo como inspiración, **sin copiar código**, por la regla de construir desde cero) de `FilipaoVfx/projectwin` (Pulso, hackathon Belo, 28 de noviembre): la app **no custodia plata** (lleva el libro, concilia y recuerda), la IA interpreta y las reglas deciden, discreción en los atrasos, liquidación que cuadra y aportes según capacidad.
+
+**Qué se paga en conjunto:** fijos (arriendo, administración, internet, streaming), servicios variables (energía de Energía de Pereira, agua, gas), mercado común, fondo de la casa (imprevistos, depósito) y metas (lavadora, ventilador o aire acondicionado, muebles).
+
+| # | Función | Estado |
+|---|---|---|
+| 1 | **Factura por foto con IA**: monto, fecha límite, kWh vs. promedio → **detecta el recargo de Cartago** (>110 % del promedio, ×1,30 en estratos 1–3) y lo reparte según el pacto | **Hoy (prioridad 1)** |
+| 2 | Reparto inteligente: igual, por habitación, **por uso** (aire acondicionado), por días en casa, por capacidad con tope | Hoy (dentro de 1) |
+| 3 | **Libro del hogar** y cuentas claras (mínimo de transferencias) | **Hoy (prioridad 2)**. Ya existe en AlgoFalta y Splitwise; aquí se conecta con el pacto |
+| 4 | Promesas de pago privadas (el grupo solo ve "pendiente") | Visión |
+| 5 | Fondo de la casa con reglas de uso | Visión |
+| 6 | Metas compartidas con proyección | Visión |
+| 7 | Salida limpia: depósito, fondo y bienes comprados juntos | Visión |
+| 8 | **Historial de convivencia** (cumplimiento de pagos, con consentimiento) visible en el próximo match: ataca **confianza y retención** | **Hoy (prioridad 3)**, versión simple |
+| 9 | Enlaces de pago Bre-B, Nequi o Daviplata (la app nunca toca la plata) | Visión |
+| 10 | Exención del recargo para damnificados del RUD y subsidio de arriendo (Decreto 1422) en el reparto | Hoy: aviso dentro de 1 |
+
+**Fuentes de Cartago:** recargo de energía de la CREG por El Niño, desde octubre de 2026 (Ciudad Región, 5 de octubre; **falta verificar el número de la resolución**); Univalle sede Cartago sin reabrir, con clases en Cotecnova y colegios desde el 17 de noviembre (El Norte Hoy, 16 de noviembre).
+
+## 12. Registro de decisiones
 
 - 11:30: Pivot de Reconstruye a Roomies. Motivo: la Fase 1 de inspección del sismo ya ocurrió y el reporte ciudadano de grietas no es un problema vigente. Roomies tiene un problema presente, una demo con el público como usuario y un vínculo con el sismo (Decretos 1422 y 1423).
 - El código de Reconstruye se conserva en la rama `reconstruye`.

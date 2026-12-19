@@ -2,7 +2,7 @@ import type { Perfil } from "../server/perfil";
 import type { Match } from "../server/match";
 import type { Pacto } from "../server/pacto";
 
-export type PerfilPublico = Omit<Perfil, "contacto" | "texto">;
+export type PerfilPublico = Omit<Perfil, "contacto" | "texto"> & { historial: { pagos: number; aTiempo: number; hogares: number } };
 export type MatchPublico = Omit<Match, "otro"> & {
   otro: PerfilPublico;
   miLike: boolean | null;
